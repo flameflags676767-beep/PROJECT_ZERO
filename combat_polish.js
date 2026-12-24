@@ -109,6 +109,12 @@ function animateViewModel(dt){
  const d=WD[P.cur]||WD.AK;
  const firstPerson=!!(G.state==='play'&&G.aim&&d.gun);
  viewRoot.visible=firstPerson;
+ if(firstPerson){
+  // Switch to a true eye-level camera only while aiming; restore the shoulder camera otherwise.
+  camera.position.set(PL.x,PL.y+1.62,PL.z);
+  camera.rotation.set(G.pitch,G.yaw,0);
+  if(PM&&PM.g)PM.g.visible=false;
+ }else if(PM&&PM.g){PM.g.visible=true}
  if(P.cur!==currentWeapon)swapViewWeapon();
  if(!firstPerson)return;
  const moving=!!(G.K.KeyW||G.K.KeyA||G.K.KeyS||G.K.KeyD);
