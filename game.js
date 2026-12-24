@@ -202,14 +202,28 @@ function enemyRayRectT(ax,az,bx,bz,o,pad){
  if(!clip(-dx,ax-minX)||!clip(dx,maxX-ax)||!clip(-dz,az-minZ)||!clip(dz,maxZ-az))return null;
  return hi>=0&&lo<=1?Math.max(0,lo):null;
 }
-function enemyFindWaypoint(e,gx,gz){
+function enemyFindRoute(e,gx,gz){
  const r=e.d.r+.5,ax=e.pos.x,az=e.pos.z;let first=null;
  for(const o of W.obs){if(o.h<.65)continue;const t=enemyRayRectT(ax,az,gx,gz,o,r+.18);if(t!==null&&(!first||t<first.t))first={o,t}}
- if(!first)return{x:gx,z:gz};
- const o=first.o,pad=r+.48,corners=[[o.x0-pad,o.z0-pad],[o.x0-pad,o.z1+pad],[o.x1+pad,o.z0-pad],[o.x1+pad,o.z1+pad]];
- let best=null,costBest=Infinity;
- for(const q of corners){if(Math.hypot(q[0]-ax,q[1]-az)<1.05||!enemyCanOccupy(q[0],q[1],e.d.r)||!enemySegmentClear(ax,az,q[0],q[1],e.d.r))continue;const cost=Math.hypot(q[0]-ax,q[1]-az)+Math.hypot(gx-q[0],gz-q[1])*1.08;if(cost<costBest){costBest=cost;best={x:q[0],z:q[1]}}}
- return best||{x:gx,z:gz};
+ if(!first)return[{x:gx,z:gz}];
+ const o=first.o,pad=r+.48;
+ const corners=[[o.x0-pad,o.z0-pad],[o.x0-pad,o.z1+pad],[o.x1+pad,o.z0-pad],[o.x1+pad,o.z1+pad]];
+ const pairs=[[0,1],[2,3],[0,2],[1,3]];
+ let best=null,bestCost=Infinity;
+ for(const pair of pairs){
+  const a=corners[pair[0]],b=corners[pair[1]];
+  const da=Math.hypot(a[0]-ax,a[1]-az),db=Math.hypot(b[0]-ax,b[1]-az);
+  const near=da<=db?a:b,far=da<=db?b:a;
+  const nearGoal=Math.hypot(gx-near[0],gz-near[1]),farGoal=Math.hypot(gx-far[0],gz-far[1]);
+  if(farGoal>=nearGoal-.05)continue;
+  if(Math.hypot(near[0]-ax,near[1]-az)<.85)continue;
+  if(!enemyCanOccupy(near[0],near[1],e.d.r)||!enemyCanOccupy(far[0],far[1],e.d.r))continue;
+  if(!enemySegmentClear(ax,az,near[0],near[1],e.d.r)||!enemySegmentClear(near[0],near[1],far[0],far[1],e.d.r))continue;
+  const cost=da<=db?da+Math.hypot(far[0]-near[0],far[1]-near[1])+farGoal*.92:
+   db+Math.hypot(far[0]-near[0],far[1]-near[1])+farGoal*.92;
+  if(cost<bestCost){bestCost=cost;best=[{x:near[0],z:near[1]},{x:far[0],z:far[1]}]}
+ }
+ return best||[{x:gx,z:gz}];
 }
 function moveEnemyWithAvoidance(e,vx,vz,dt){
  const speed=Math.hypot(vx,vz);if(speed<.001||dt<=0)return;
@@ -217,9 +231,14 @@ function moveEnemyWithAvoidance(e,vx,vz,dt){
  const toPlayerX=PL.x-e.pos.x,toPlayerZ=PL.z-e.pos.z,approachDot=vx*toPlayerX+vz*toPlayerZ;
  if(e.st!=='wind'&&((e.d.k==='m'||e.d.k==='a')||approachDot>0.1)){
   const gx=PL.x,gz=PL.z,clear=enemySegmentClear(e.pos.x,e.pos.z,gx,gz,e.d.r);
-  if(clear)e.navTarget=null;
-  if(!clear){const nav=e.navTarget;if(!nav||Math.hypot(e.pos.x-nav.x,e.pos.z-nav.z)<.72||W.t>(e.navRefresh||0)||Math.hypot(gx-(e.navGoalX||gx),gz-(e.navGoalZ||gz))>2.2){e.navTarget=enemyFindWaypoint(e,gx,gz);e.navRefresh=W.t+.42;e.navGoalX=gx;e.navGoalZ=gz}
-   const target=e.navTarget||{x:gx,z:gz},d=Math.hypot(target.x-e.pos.x,target.z-e.pos.z)||1;dx=(target.x-e.pos.x)/d;dz=(target.z-e.pos.z)/d}
+  if(clear){e.navRoute=null;e.navIndex=0}
+  if(!clear){
+   const goalShift=Math.hypot(gx-(e.navGoalX===undefined?gx:e.navGoalX),gz-(e.navGoalZ===undefined?gz:e.navGoalZ));
+   if(!e.navRoute||e.navIndex>=e.navRoute.length||goalShift>3.5){e.navRoute=enemyFindRoute(e,gx,gz);e.navIndex=0;e.navGoalX=gx;e.navGoalZ=gz}
+   while(e.navIndex<e.navRoute.length&&Math.hypot(e.pos.x-e.navRoute[e.navIndex].x,e.pos.z-e.navRoute[e.navIndex].z)<.82)e.navIndex++;
+   if(e.navIndex>=e.navRoute.length){e.navRoute=enemyFindRoute(e,gx,gz);e.navIndex=0;e.navGoalX=gx;e.navGoalZ=gz}
+   const target=e.navRoute[e.navIndex]||{x:gx,z:gz},d=Math.hypot(target.x-e.pos.x,target.z-e.pos.z)||1;dx=(target.x-e.pos.x)/d;dz=(target.z-e.pos.z)/d
+  }
  }
  const tryStep=(ux,uz)=>{const nx=e.pos.x+ux*speed*dt,nz=e.pos.z+uz*speed*dt;if(!enemyCanOccupy(nx,nz,e.d.r))return false;e.pos.x=nx;e.pos.z=nz;return true};
  if(tryStep(dx,dz))return;
