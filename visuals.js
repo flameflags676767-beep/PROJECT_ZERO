@@ -303,3 +303,202 @@
     } catch(err) { /* cosmetic animation only */ }
   };
 })();
+
+
+  // 3D title-screen hangar: a dedicated roster showcase matching the reference art.
+  // It is visible only on menus; the original playable scene remains untouched.
+  let PZ_MENU=null, PZ_MENU_BITS=[];
+  function pzMenuFigure(parent,x,z,kind,accent=0x28caff,scale=1) {
+    const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(scale);parent.add(g);
+    const armor=mat(0x111a24,.08,1,.9,.24),edge=mat(0x485969,.05,1,.84,.28);
+    const lit=glow(accent),dark=mat(0x080f18,.15,1,.8,.22);
+    const head=sphere(g,armor,[0,1.83,0],[.22,.26,.22]);
+    sphere(g,dark,[0,1.86,.16],[.19,.12,.09]);
+    box(g,lit,[0,1.88,.245],[.25,.045,.025]);
+    box(g,armor,[0,1.28,0],[.58,.72,.34]);
+    box(g,edge,[0,1.48,.18],[.48,.28,.12]);
+    box(g,lit,[0,1.44,.25],[.22,.045,.025]);
+    box(g,armor,[0,1.22,-.24],[.46,.5,.2]);
+    for(const s of [-1,1]){
+      box(g,armor,[s*.39,1.36,0],[.25,.42,.28],[0,0,s*.12]);
+      box(g,edge,[s*.39,1.2,.11],[.2,.14,.22]);
+      box(g,armor,[s*.17,.56,0],[.24,.72,.25]);
+      box(g,edge,[s*.17,.29,.13],[.25,.2,.29]);
+      box(g,lit,[s*.17,.48,.265],[.1,.05,.02]);
+      box(g,dark,[s*.17,.07,.13],[.34,.14,.48]);
+    }
+    box(g,edge,[0,1.02,.19],[.38,.12,.08]);
+    const pack=box(g,armor,[0,1.42,-.31],[.43,.57,.24]);
+    box(g,lit,[-.15,1.43,-.445],[.045,.34,.025]);
+    box(g,lit,[.15,1.43,-.445],[.045,.34,.025]);
+    if(kind==='medic'){
+      box(g,glow(0xe9f5ff),[.31,1.35,.16],[.08,.22,.035]);
+      box(g,glow(0xff405f),[.31,1.35,.19],[.035,.12,.02]);
+    }
+    if(kind==='engineer'){
+      box(g,glow(0xffbd53),[-.31,1.4,.16],[.1,.15,.05]);
+    }
+    if(kind==='captain'){
+      box(g,edge,[0,1.96,0],[.32,.06,.29]);
+    }
+    const plinth=new THREE.Group();plinth.position.set(0,0,0);g.add(plinth);
+    const ring=torus(g,glow(accent),[0,.12,0],[.68,.68,.68],[Math.PI/2,0,0]);
+    PZ_MENU_BITS.push({type:'ring',mesh:ring,phase:Math.random()*6});
+    return g;
+  }
+  function pzMenuCreature(parent,x,z,type,scale=1) {
+    const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(scale);parent.add(g);
+    const hide=mat(0x171c25,.08,1,.82,.4),plate=mat(0x3b2833,.12,1,.7,.35);
+    const red=glow(0xff3157),violet=glow(0xb746ff);
+    if(type==='crawler'){
+      sphere(g,hide,[0,.62,0],[.75,.38,1.0]);
+      sphere(g,plate,[0,.83,.55],[.35,.34,.42]);
+      sphere(g,red,[0,.88,.89],[.2,.12,.08]);
+      for(let i=0;i<4;i++){
+        const side=i%2?1:-1,front=i<2?1:-1;
+        const leg=new THREE.Group();leg.position.set(side*.42,.58,front*.35);g.add(leg);
+        box(leg,plate,[side*.34,-.05,front*.3],[.12,.12,.62],[front*.2,0,side*.28]);
+        sphere(leg,hide,[side*.66,-.12,front*.62],[.14,.12,.15]);
+      }
+    } else if(type==='drone'){
+      sphere(g,hide,[0,1.45,0],[.53,.5,.53]);
+      sphere(g,red,[0,1.45,.48],[.24,.24,.12]);
+      torus(g,plate,[0,1.45,0],[.83,.83,.83],[Math.PI/2,0,0]);
+      for(let i=0;i<4;i++){
+        const a=i*Math.PI/2;
+        box(g,plate,[Math.cos(a)*.85,1.42,Math.sin(a)*.85],[.16,.13,.7],[0,-a,0]);
+      }
+    } else {
+      sphere(g,hide,[0,1.65,0],[.68,.95,.48]);
+      sphere(g,plate,[0,2.56,.05],[.43,.48,.4]);
+      sphere(g,red,[0,2.58,.43],[.26,.12,.08]);
+      for(const s of [-1,1]){
+        box(g,plate,[s*.75,1.7,0],[.38,1.1,.38],[0,0,s*.18]);
+        box(g,hide,[s*.27,.55,0],[.36,.9,.4]);
+      }
+      if(type==='brute'){
+        box(g,plate,[0,1.65,.42],[.85,.48,.18]);
+        sphere(g,violet,[0,1.83,.54],[.24,.18,.08]);
+      }
+    }
+    const podium=add(g,new THREE.CylinderGeometry(.9,.98,.25,24),mat(0x152b3a,.08,1,.84,.25),[0,.12,0],[1,1,1]);
+    torus(g,glow(type==='drone'?0xff3157:0x31bcff),[0,.27,0],[1,.94,1],[Math.PI/2,0,0]);
+    return g;
+  }
+  function pzBuildTitleHangar() {
+    if(PZ_MENU)return;
+    PZ_MENU=new THREE.Group();scene.add(PZ_MENU);
+    const floor=mat(0x0b141d,.04,1,.9,.24),steel=mat(0x1d2b38,.04,1,.88,.3);
+    const cyan=glow(0x27bfff),red=glow(0xff3157);
+    // Wide reflective deck and modular floor plating.
+    add(PZ_MENU,new THREE.PlaneGeometry(34,24),floor,[0,0,30],[1,1,1],[-Math.PI/2,0,0]);
+    for(let x=-16;x<=16;x+=2){
+      box(PZ_MENU,mat(0x263746),[x,.018,30],[.025,.025,23]);
+    }
+    for(let z=19;z<=41;z+=2){
+      box(PZ_MENU,mat(0x263746),[0,.02,z],[33,.025,.025]);
+    }
+    // Back wall, overhead trusses and luminous ceiling strips.
+    box(PZ_MENU,steel,[0,5.5,42],[34,11,.55]);
+    box(PZ_MENU,mat(0x0b1521),[0,11,35],[34,.35,14]);
+    for(let x=-15;x<=15;x+=5){
+      box(PZ_MENU,steel,[x,6.8,41.55],[.34,8.8,.3]);
+      box(PZ_MENU,cyan,[x,10.8,41.3],[1.5,.07,.08]);
+      box(PZ_MENU,steel,[x,10.4,31],[.2,.18,20]);
+    }
+    box(PZ_MENU,steel,[0,9.1,41.4],[31,.26,.5]);
+    box(PZ_MENU,red,[0,9.25,41.1],[8,.05,.04]);
+    // PROJECT ZERO title sign.
+    const cv=document.createElement('canvas');cv.width=1024;cv.height=256;
+    const cx=cv.getContext('2d');
+    const grad=cx.createLinearGradient(0,0,1024,0);
+    grad.addColorStop(0,'#061523');grad.addColorStop(.72,'#0b1a29');grad.addColorStop(1,'#230b18');
+    cx.fillStyle=grad;cx.fillRect(0,0,1024,256);
+    cx.strokeStyle='#46bfff';cx.lineWidth=6;cx.strokeRect(8,8,1008,240);
+    cx.fillStyle='#f2f8ff';cx.font='italic 900 104px Arial';cx.fillText('PROJECT ZERO',38,132);
+    cx.fillStyle='#ff3157';cx.fillRect(805,50,150,12);cx.fillRect(852,75,105,12);
+    cx.fillStyle='#9cdfff';cx.font='bold 36px Arial';cx.fillText('THE LAST ESCAPE',46,195);
+    const sign=new THREE.Mesh(new THREE.PlaneGeometry(14,3.5),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv)}));
+    sign.position.set(0,7.7,41.15);PZ_MENU.add(sign);
+    // Blue-white stage lighting.
+    const amb=new THREE.HemisphereLight(0x6597c7,0x080b12,1.25);PZ_MENU.add(amb);
+    for(const [x,color,power] of [[-12,0x2b9fff,2.8],[0,0xa3dfff,3.5],[12,0x2b9fff,2.8],[7,0xff3157,2.2]]){
+      const l=new THREE.PointLight(color,power,24,1.7);l.position.set(x,7,29);PZ_MENU.add(l);
+      const lamp=box(PZ_MENU,glow(color),[x,10.25,29],[1.6,.07,.55]);
+      PZ_MENU_BITS.push({type:'lamp',mesh:lamp,phase:Math.random()*6});
+    }
+    // Hero and crew lineup on the left side of the hangar.
+    const hero=pzMenuFigure(PZ_MENU,-5.2,29.4,'captain',0x28caff,1.28);
+    const medic=pzMenuFigure(PZ_MENU,-2.8,31.5,'medic',0x8beaff,.93);
+    const engineer=pzMenuFigure(PZ_MENU,-7.5,32,'engineer',0xffb653,.92);
+    hero.rotation.y=.15;medic.rotation.y=-.12;engineer.rotation.y=.2;
+    // Creature lineup on the right, with the final entity towering behind them.
+    pzMenuCreature(PZ_MENU,1.5,29.5,'crawler',1.05);
+    pzMenuCreature(PZ_MENU,4.0,30.2,'brute',1.08);
+    pzMenuCreature(PZ_MENU,6.1,30.6,'drone',.9);
+    pzMenuCreature(PZ_MENU,2.8,34.2,'crawler',.78);
+    const boss=new THREE.Group();boss.position.set(8.2,0,34.5);boss.scale.setScalar(1.45);PZ_MENU.add(boss);
+    const shell=mat(0x21131f,.12,1,.82,.28),core=glow(0xff2552);
+    sphere(boss,shell,[0,3.1,0],[1.2,1.5,.95]);
+    sphere(boss,shell,[0,4.65,.05],[.7,.75,.62]);
+    sphere(boss,core,[0,4.45,.76],[.48,.48,.22]);
+    torus(boss,red,[0,4.45,.76],[.78,.78,.78],[Math.PI/2,0,0]);
+    for(let i=0;i<8;i++){
+      const a=i/8*Math.PI*2;
+      const tent=new THREE.Group();tent.position.set(Math.cos(a)*.82,3.2,Math.sin(a)*.68);boss.add(tent);
+      const pts=[
+        new THREE.Vector3(0,0,0),
+        new THREE.Vector3(Math.cos(a)*.55,.45,Math.sin(a)*.4),
+        new THREE.Vector3(Math.cos(a)*1.15,.9,Math.sin(a)*.7),
+        new THREE.Vector3(Math.cos(a)*1.75,.15,Math.sin(a)*1.05)
+      ];
+      const curve=new THREE.CatmullRomCurve3(pts);
+      const limb=new THREE.Mesh(new THREE.TubeGeometry(curve,18,.13,8,false),shell);
+      tent.add(limb);
+      sphere(tent,core,pts[3].toArray(),[.13,.13,.13]);
+      PZ_MENU_BITS.push({type:'tentacle',mesh:tent,phase:a});
+    }
+    // Character and boss display rings.
+    for(const [x,z,color,s] of [[-5.2,29.4,0x2aaeff,1.4],[1.5,29.5,0xff4261,1],[4,30.2,0xff4261,1],[8.2,34.5,0xff3157,2.5]]){
+      const r=torus(PZ_MENU,glow(color),[x,.12,z],[s,s,s],[Math.PI/2,0,0]);
+      PZ_MENU_BITS.push({type:'ring',mesh:r,phase:Math.random()*6});
+    }
+    // Atmosphere / radial bloom pools are subtle and do not affect collision.
+    const pool=add(PZ_MENU,new THREE.CircleGeometry(7,48),new THREE.MeshBasicMaterial({color:0x164c70,transparent:true,opacity:.13,depthWrite:false}),[0,.035,30],[1,1,1],[-Math.PI/2,0,0]);
+    const redPool=add(PZ_MENU,new THREE.CircleGeometry(4,40),new THREE.MeshBasicMaterial({color:0x74152b,transparent:true,opacity:.18,depthWrite:false}),[8.2,.04,34.5],[1,1,1],[-Math.PI/2,0,0]);
+    PZ_MENU_BITS.push({type:'pool',mesh:pool,phase:0},{type:'pool',mesh:redPool,phase:2});
+    PZ_MENU.visible=true;
+  }
+  const pzBaseInit=init;
+  init=function(){
+    pzBaseInit();
+    try{pzBuildTitleHangar();}catch(err){console.warn('PZ title hangar:',err);}
+  };
+  const pzBaseMenu=menu;
+  menu=function(){
+    pzBaseMenu();
+    if(PZ_MENU)PZ_MENU.visible=true;
+  };
+  const pzBaseStartFloor=startFloor;
+  startFloor=function(n){
+    if(PZ_MENU)PZ_MENU.visible=false;
+    pzBaseStartFloor(n);
+  };
+  const pzBaseLoop=loop;
+  loop=function(){
+    if(PZ_MENU&&PZ_MENU.visible){
+      const t=performance.now()*.001;
+      for(const b of PZ_MENU_BITS){
+        if(b.type==='ring')b.mesh.rotation.z=t*.42+b.phase;
+        else if(b.type==='tentacle'){b.mesh.rotation.x=Math.sin(t*1.4+b.phase)*.13;b.mesh.rotation.z=Math.cos(t*1.1+b.phase)*.12;}
+        else if(b.type==='lamp')b.mesh.material.opacity=.68+.22*Math.sin(t*2.2+b.phase);
+        else if(b.type==='pool')b.mesh.material.opacity=.11+.05*Math.sin(t*1.5+b.phase);
+      }
+      const camT=t*.15;
+      camera.position.x=Math.sin(camT)*6;
+      camera.position.y=3.5+Math.sin(camT*.7)*.35;
+      camera.position.z=39+Math.cos(camT)*1.1;
+      camera.lookAt(0,2.5,31);
+    }
+    pzBaseLoop();
+  };
