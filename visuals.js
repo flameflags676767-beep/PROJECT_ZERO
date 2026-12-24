@@ -303,3 +303,176 @@
     } catch(err) { /* cosmetic animation only */ }
   };
 })();
+
+  // Dedicated 3D roster hangar for the title screen.
+  // It is cosmetic only and stays hidden during actual gameplay.
+  let PZ_TITLE_SCENE=null, PZ_TITLE_ANIM=[];
+  function titleHumanoid(parent,x,z,kind,accent,scale){
+    const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(scale||1);parent.add(g);
+    const suit=mat(0x141e29,.08,1,.9,.26),plate=mat(0x45596a,.08,1,.86,.3),light=glow(accent);
+    sphere(g,suit,[0,1.83,0],[.22,.26,.22]);
+    sphere(g,mat(0x071827,.7,1,.95,.12),[0,1.85,.16],[.19,.12,.09]);
+    box(g,light,[0,1.88,.25],[.24,.04,.025]);
+    box(g,suit,[0,1.27,0],[.58,.72,.34]);
+    box(g,plate,[0,1.47,.18],[.49,.3,.12]);
+    box(g,light,[0,1.43,.25],[.22,.04,.025]);
+    box(g,suit,[0,1.23,-.25],[.45,.5,.2]);
+    box(g,plate,[0,1.04,.19],[.38,.12,.08]);
+    box(g,suit,[0,1.43,-.32],[.44,.58,.23]);
+    for(const s of [-1,1]){
+      box(g,suit,[s*.39,1.36,0],[.25,.42,.28],[0,0,s*.12]);
+      box(g,plate,[s*.39,1.19,.12],[.21,.13,.2]);
+      box(g,suit,[s*.17,.56,0],[.24,.72,.25]);
+      box(g,plate,[s*.17,.3,.13],[.25,.2,.29]);
+      box(g,light,[s*.17,.49,.28],[.1,.045,.02]);
+      box(g,suit,[s*.17,.07,.11],[.34,.14,.46]);
+      box(g,plate,[s*.16,1.43,-.46],[.065,.36,.03]);
+      box(g,light,[s*.16,1.43,-.48],[.033,.24,.015]);
+    }
+    if(kind==='medic'){
+      box(g,glow(0xe8f7ff),[.34,1.33,.14],[.1,.24,.04]);
+      box(g,glow(0xff4561),[.34,1.33,.17],[.035,.13,.02]);
+    }
+    if(kind==='captain') box(g,plate,[0,2.02,0],[.34,.07,.3]);
+    const ring=torus(g,glow(accent),[0,.12,0],[.68,.68,.68],[Math.PI/2,0,0]);
+    PZ_TITLE_ANIM.push({kind:'ring',mesh:ring,phase:Math.random()*6});
+    return g;
+  }
+  function titleCreature(parent,x,z,type,scale){
+    const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(scale||1);parent.add(g);
+    const hide=mat(0x171d27,.07,1,.85,.38),flesh=mat(0x392b36,.08,1,.72,.36),red=glow(0xff3157);
+    if(type==='crawler'){
+      sphere(g,hide,[0,.58,0],[.72,.37,.96]);
+      sphere(g,flesh,[0,.82,.57],[.36,.32,.4]);
+      sphere(g,red,[0,.87,.9],[.19,.12,.08]);
+      for(let i=0;i<4;i++){
+        const side=i%2?1:-1,front=i<2?1:-1;
+        const leg=new THREE.Group();leg.position.set(side*.4,.53,front*.35);g.add(leg);
+        box(leg,flesh,[side*.3,-.04,front*.27],[.12,.12,.58],[front*.2,0,side*.3]);
+        sphere(leg,hide,[side*.62,-.12,front*.55],[.13,.11,.14]);
+      }
+    }else if(type==='drone'){
+      sphere(g,hide,[0,1.5,0],[.52,.48,.52]);
+      sphere(g,red,[0,1.5,.47],[.23,.23,.12]);
+      torus(g,flesh,[0,1.5,0],[.82,.82,.82],[Math.PI/2,0,0]);
+      for(let i=0;i<4;i++){
+        const a=i*Math.PI/2;
+        box(g,flesh,[Math.cos(a)*.82,1.48,Math.sin(a)*.82],[.14,.12,.66],[0,-a,0]);
+      }
+    }else{
+      sphere(g,hide,[0,1.7,0],[.68,.96,.5]);
+      sphere(g,flesh,[0,2.57,.05],[.43,.46,.4]);
+      sphere(g,red,[0,2.6,.42],[.25,.12,.08]);
+      for(const s of [-1,1]){
+        box(g,flesh,[s*.76,1.72,0],[.4,1.1,.4],[0,0,s*.18]);
+        box(g,hide,[s*.28,.54,0],[.35,.9,.4]);
+      }
+      if(type==='brute') box(g,flesh,[0,1.72,.42],[.85,.48,.18]);
+    }
+    const base=add(g,new THREE.CylinderGeometry(.92,.98,.24,24),mat(0x152a38,.06,1,.88,.28),[0,.12,0],[1,1,1]);
+    const halo=torus(g,glow(0xff3a5e),[0,.27,0],[1,.94,1],[Math.PI/2,0,0]);
+    PZ_TITLE_ANIM.push({kind:'ring',mesh:halo,phase:Math.random()*6});
+    return g;
+  }
+  function buildPZTitleScene(){
+    if(PZ_TITLE_SCENE)return;
+    const root=new THREE.Group();PZ_TITLE_SCENE=root;scene.add(root);
+    const floor=mat(0x0b1722,.04,1,.92,.23),steel=mat(0x1c2b39,.05,1,.9,.28);
+    const cyan=glow(0x38bdff),pink=glow(0xff315b);
+    add(root,new THREE.PlaneGeometry(34,24),floor,[0,0,30],[1,1,1],[-Math.PI/2,0,0]);
+    for(let x=-16;x<=16;x+=2)box(root,mat(0x243645),[x,.018,30],[.025,.025,23]);
+    for(let z=19;z<=41;z+=2)box(root,mat(0x243645),[0,.02,z],[33,.025,.025]);
+    // Hangar wall, ceiling ribs and overhead strip lights.
+    box(root,steel,[0,5.4,42],[34,10.8,.6]);
+    box(root,mat(0x101c29),[0,10.9,35],[34,.35,14]);
+    for(let x=-15;x<=15;x+=5){
+      box(root,steel,[x,6.3,41.5],[.32,8.5,.32]);
+      box(root,cyan,[x,10.65,41.15],[1.6,.06,.08]);
+      box(root,steel,[x,10.35,31],[.18,.18,20]);
+      box(root,cyan,[x,10.22,31],[1.35,.035,.28]);
+    }
+    box(root,steel,[0,9.1,41.4],[31,.26,.5]);
+    box(root,pink,[0,9.25,41.08],[7,.05,.04]);
+    // Logo sign generated as a texture so it remains crisp at different sizes.
+    const c=document.createElement('canvas');c.width=1024;c.height=256;
+    const ctx=c.getContext('2d'),grad=ctx.createLinearGradient(0,0,1024,0);
+    grad.addColorStop(0,'#061522');grad.addColorStop(.72,'#0b1b2a');grad.addColorStop(1,'#260b19');
+    ctx.fillStyle=grad;ctx.fillRect(0,0,1024,256);ctx.strokeStyle='#46bfff';ctx.lineWidth=6;ctx.strokeRect(8,8,1008,240);
+    ctx.fillStyle='#f1f7ff';ctx.font='italic 900 104px Arial';ctx.fillText('PROJECT ZERO',38,132);
+    ctx.fillStyle='#ff3157';ctx.fillRect(815,50,142,12);ctx.fillRect(854,75,104,12);
+    ctx.fillStyle='#9cdfff';ctx.font='bold 36px Arial';ctx.fillText('THE LAST ESCAPE',46,196);
+    const logo=new THREE.Mesh(new THREE.PlaneGeometry(14,3.5),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}));
+    logo.position.set(0,7.65,41.12);root.add(logo);
+    // Lighting: cool blue hangar light with one red boss accent.
+    root.add(new THREE.HemisphereLight(0x6999c8,0x080b12,1.15));
+    for(const [x,color,intensity] of [[-12,0x2e9fff,2.8],[0,0x9edfff,3.4],[12,0x2e9fff,2.7],[8,0xff3157,2.1]]){
+      const light=new THREE.PointLight(color,intensity,25,1.7);light.position.set(x,7,29);root.add(light);
+      const lamp=box(root,glow(color),[x,10.15,29],[1.7,.07,.55]);
+      PZ_TITLE_ANIM.push({kind:'lamp',mesh:lamp,phase:Math.random()*6});
+    }
+    // Crew / player character lineup.
+    const captain=titleHumanoid(root,-5.6,29.5,'captain',0x32bfff,1.22);
+    const medic=titleHumanoid(root,-2.9,31.4,'medic',0x8ceaff,.92);
+    const engineer=titleHumanoid(root,-8.0,31.9,'engineer',0xffbd62,.91);
+    captain.rotation.y=.16;medic.rotation.y=-.1;engineer.rotation.y=.2;
+    // Monster lineup and a large multi-tentacle final entity.
+    titleCreature(root,1.2,29.4,'crawler',1.05);
+    titleCreature(root,4.0,30.2,'brute',1.08);
+    titleCreature(root,6.1,30.6,'drone',.92);
+    titleCreature(root,2.6,34.2,'crawler',.76);
+    const boss=new THREE.Group();boss.position.set(8.5,0,34.4);boss.scale.setScalar(1.42);root.add(boss);
+    const shell=mat(0x21131f,.12,1,.82,.28);
+    sphere(boss,shell,[0,3.15,0],[1.2,1.5,.95]);
+    sphere(boss,shell,[0,4.65,.04],[.7,.75,.62]);
+    sphere(boss,pink,[0,4.47,.76],[.48,.48,.22]);
+    torus(boss,pink,[0,4.47,.76],[.78,.78,.78],[Math.PI/2,0,0]);
+    for(let i=0;i<8;i++){
+      const a=i/8*Math.PI*2,tentacle=new THREE.Group();
+      tentacle.position.set(Math.cos(a)*.82,3.2,Math.sin(a)*.68);boss.add(tentacle);
+      const points=[
+        new THREE.Vector3(0,0,0),
+        new THREE.Vector3(Math.cos(a)*.55,.42,Math.sin(a)*.4),
+        new THREE.Vector3(Math.cos(a)*1.12,.88,Math.sin(a)*.72),
+        new THREE.Vector3(Math.cos(a)*1.72,.15,Math.sin(a)*1.05)
+      ];
+      const curve=new THREE.CatmullRomCurve3(points);
+      tentacle.add(new THREE.Mesh(new THREE.TubeGeometry(curve,18,.13,8,false),shell));
+      sphere(tentacle,pink,points[3].toArray(),[.13,.13,.13]);
+      PZ_TITLE_ANIM.push({kind:'tentacle',mesh:tentacle,phase:a});
+    }
+    // Glowing display rings and subtle pools reflect the characters on the floor.
+    for(const [x,z,color,size] of [[-5.6,29.5,0x29aaff,1.4],[1.2,29.4,0xff4261,1],[4,30.2,0xff4261,1],[8.5,34.4,0xff3157,2.4]]){
+      const ring=torus(root,glow(color),[x,.12,z],[size,size,size],[Math.PI/2,0,0]);
+      PZ_TITLE_ANIM.push({kind:'ring',mesh:ring,phase:Math.random()*6});
+    }
+    const pool=add(root,new THREE.CircleGeometry(7,48),new THREE.MeshBasicMaterial({color:0x164c70,transparent:true,opacity:.13,depthWrite:false}),[0,.035,30],[1,1,1],[-Math.PI/2,0,0]);
+    const redPool=add(root,new THREE.CircleGeometry(4,40),new THREE.MeshBasicMaterial({color:0x74152b,transparent:true,opacity:.18,depthWrite:false}),[8.5,.04,34.4],[1,1,1],[-Math.PI/2,0,0]);
+    PZ_TITLE_ANIM.push({kind:'pool',mesh:pool,phase:0},{kind:'pool',mesh:redPool,phase:2});
+    root.visible=true;
+  }
+  const pzInitBeforeTitle=init;
+  init=function(){pzInitBeforeTitle();try{buildPZTitleScene();}catch(err){console.warn('PZ title scene:',err);}};
+  const pzMenuBeforeTitle=menu;
+  menu=function(){pzMenuBeforeTitle();if(PZ_TITLE_SCENE)PZ_TITLE_SCENE.visible=true;};
+  const pzStartFloorBeforeTitle=startFloor;
+  startFloor=function(n){if(PZ_TITLE_SCENE)PZ_TITLE_SCENE.visible=false;pzStartFloorBeforeTitle(n);};
+  const pzLoopBeforeTitle=loop;
+  loop=function(){
+    if(PZ_TITLE_SCENE&&PZ_TITLE_SCENE.visible){
+      const t=performance.now()*.001;
+      for(const item of PZ_TITLE_ANIM){
+        if(item.kind==='ring')item.mesh.rotation.z=t*.42+item.phase;
+        else if(item.kind==='tentacle'){item.mesh.rotation.x=Math.sin(t*1.4+item.phase)*.13;item.mesh.rotation.z=Math.cos(t*1.1+item.phase)*.12;}
+        else if(item.kind==='lamp')item.mesh.material.opacity=.68+.22*Math.sin(t*2.2+item.phase);
+        else if(item.kind==='pool')item.mesh.material.opacity=.11+.05*Math.sin(t*1.5+item.phase);
+      }
+    }
+    pzLoopBeforeTitle();
+    // Keep the title-stage camera after the base game's menu camera update.
+    if(PZ_TITLE_SCENE&&PZ_TITLE_SCENE.visible){
+      const t=performance.now()*.001,a=t*.15;
+      camera.position.set(Math.sin(a)*6,3.5+Math.sin(a*.7)*.35,39+Math.cos(a)*1.1);
+      camera.lookAt(0,2.5,31);
+      renderer.render(scene,camera);
+    }
+  };
