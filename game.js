@@ -208,13 +208,14 @@ function enemyFindWaypoint(e,gx,gz){
  if(!first)return{x:gx,z:gz};
  const o=first.o,pad=r+.48,corners=[[o.x0-pad,o.z0-pad],[o.x0-pad,o.z1+pad],[o.x1+pad,o.z0-pad],[o.x1+pad,o.z1+pad]];
  let best=null,costBest=Infinity;
- for(const q of corners){if(!enemyCanOccupy(q[0],q[1],e.d.r)||!enemySegmentClear(ax,az,q[0],q[1],e.d.r))continue;const cost=Math.hypot(q[0]-ax,q[1]-az)+Math.hypot(gx-q[0],gz-q[1])*1.08;if(cost<costBest){costBest=cost;best={x:q[0],z:q[1]}}}
+ for(const q of corners){if(Math.hypot(q[0]-ax,q[1]-az)<1.05||!enemyCanOccupy(q[0],q[1],e.d.r)||!enemySegmentClear(ax,az,q[0],q[1],e.d.r))continue;const cost=Math.hypot(q[0]-ax,q[1]-az)+Math.hypot(gx-q[0],gz-q[1])*1.08;if(cost<costBest){costBest=cost;best={x:q[0],z:q[1]}}}
  return best||{x:gx,z:gz};
 }
 function moveEnemyWithAvoidance(e,vx,vz,dt){
  const speed=Math.hypot(vx,vz);if(speed<.001||dt<=0)return;
  let dx=vx/speed,dz=vz/speed;
- if((e.d.k==='m'||e.d.k==='a')&&e.st!=='wind'){
+ const toPlayerX=PL.x-e.pos.x,toPlayerZ=PL.z-e.pos.z,approachDot=vx*toPlayerX+vz*toPlayerZ;
+ if(e.st!=='wind'&&((e.d.k==='m'||e.d.k==='a')||approachDot>0.1)){
   const gx=PL.x,gz=PL.z,clear=enemySegmentClear(e.pos.x,e.pos.z,gx,gz,e.d.r);
   if(clear)e.navTarget=null;
   if(!clear){const nav=e.navTarget;if(!nav||Math.hypot(e.pos.x-nav.x,e.pos.z-nav.z)<.72||W.t>(e.navRefresh||0)||Math.hypot(gx-(e.navGoalX||gx),gz-(e.navGoalZ||gz))>2.2){e.navTarget=enemyFindWaypoint(e,gx,gz);e.navRefresh=W.t+.42;e.navGoalX=gx;e.navGoalZ=gz}
