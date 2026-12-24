@@ -81,11 +81,12 @@ function unlock(id){
  P.cur=id;if(typeof equipMesh==='function')equipMesh();
 }
 function itemState(item){
+ const stock=countLabel(item);
+ if(stock==='OWNED'||(item.owned&&item.owned()))return{disabled:true,label:'OWNED',tag:'OWNED'};
  if(item.locked&&item.locked())return{disabled:true,label:'LOCKED · FLOOR '+item.min,tag:'REQUIRES FLOOR '+item.min};
- if(item.owned&&item.owned())return{disabled:true,label:'OWNED',tag:'OWNED'};
- if(!item.can())return{disabled:true,label:'UNAVAILABLE',tag:countLabel(item)};
- if(P.credits<priceOf(item))return{disabled:true,label:'INSUFFICIENT CR',tag:countLabel(item)};
- return{disabled:false,label:'PURCHASE',tag:countLabel(item)};
+ if(!item.can())return{disabled:true,label:'UNAVAILABLE',tag:stock};
+ if(P.credits<priceOf(item))return{disabled:true,label:'INSUFFICIENT CR',tag:stock};
+ return{disabled:false,label:'PURCHASE',tag:stock};
 }
 function renderShop(message){
  const list=activeCategory==='all'?items:items.filter(v=>v.cat===activeCategory);
