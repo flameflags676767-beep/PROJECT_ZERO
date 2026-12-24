@@ -526,7 +526,7 @@ function finishSequence(){
   '</div></div></div>';
  const title=document.getElementById('pz-title');if(title)title.onclick=()=>{cleanupCinematic();toMenu()};
  const retryButton=document.getElementById('pz-retry');if(retryButton)retryButton.onclick=()=>{cleanupCinematic();P.dead=0;retryGame()};
- const replay=document.getElementById('pz-replay');if(replay)replay.onclick=()=>startCinematic(EN_K);
+ const replay=document.getElementById('pz-replay');if(replay)replay.onclick=()=>{const kind=EN_K;cleanupCinematic();G.state='end';$('hud').style.display='none';$('boss').style.display='none';startCinematic(kind)};
  const v=document.getElementById('pz-voice');if(v)v.onclick=()=>{PZC.voice=!PZC.voice;v.textContent='VOICE: '+(PZC.voice?'ON':'OFF')};
  const close=document.getElementById('pz-close');if(close)close.onclick=()=>{cleanupCinematic();toMenu()};
 }
