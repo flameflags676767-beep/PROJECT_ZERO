@@ -79,25 +79,25 @@ function basic(color,opacity){
 function box(parent,material,pos,size,rot){
  const m=new THREE.Mesh(new THREE.BoxGeometry(size[0],size[1],size[2]),material);
  m.position.set(pos[0],pos[1],pos[2]);if(rot)m.rotation.set(rot[0],rot[1],rot[2]);
- m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
+ m.castShadow=true;m.receiveShadow=true;m.userData.pzCastShadow=size[1]>.35&&size[0]>.24&&size[2]>.24;parent.add(m);return m;
 }
 function sphere(parent,material,pos,size,segments){
  const m=new THREE.Mesh(new THREE.SphereGeometry(1,segments||16,segments||12),material);
  m.position.set(pos[0],pos[1],pos[2]);m.scale.set(size[0],size[1],size[2]);
- m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
+ m.castShadow=false;m.receiveShadow=true;parent.add(m);return m;
 }
 function cylinder(parent,material,pos,radius,length,axis,segments){
  const m=new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,length,segments||12),material);
  m.position.set(pos[0],pos[1],pos[2]);
  if(axis==='x')m.rotation.z=Math.PI/2;
  if(axis==='z')m.rotation.x=Math.PI/2;
- m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
+ m.castShadow=true;m.receiveShadow=true;m.userData.pzCastShadow=length>.7;parent.add(m);return m;
 }
 function tube(parent,points,radius,material,segments){
  const pts=points.map(p=>new THREE.Vector3(p[0],p[1],p[2]));
  const curve=new THREE.CatmullRomCurve3(pts);
  const m=new THREE.Mesh(new THREE.TubeGeometry(curve,segments||28,radius,8,false),material);
- m.castShadow=true;parent.add(m);return m;
+ m.castShadow=false;parent.add(m);return m;
 }
 function textureCanvas(key,draw,size){
  if(FX.textures[key])return FX.textures[key];
@@ -178,6 +178,7 @@ function refreshShadowFlags(){
  if(W&&W.group)W.group.traverse(o=>{
   if(o.isMesh){o.receiveShadow=enabled;o.castShadow=enabled&&!!o.userData.pzCastShadow}
  });
+ if(W&&W.__pzKeyLight&&W.__pzKeyLight.shadow){const k=W.__pzKeyLight;k.shadow.mapSize.set(CFG[profile].shadowSize,CFG[profile].shadowSize);k.shadow.camera.updateProjectionMatrix();k.castShadow=enabled}
  if(W&&W.dyn)W.dyn.traverse(o=>{
   if(o.isMesh){o.castShadow=enabled&&!!o.userData.pzCastShadow;o.receiveShadow=false}
  });
@@ -241,7 +242,7 @@ function addMaintenanceHatch(parent,x,z,size,accent){
 function addPipe(parent,a,b,r,material){
  const av=new THREE.Vector3(a[0],a[1],a[2]),bv=new THREE.Vector3(b[0],b[1],b[2]),d=bv.clone().sub(av);
  const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length(),10),material);
- m.position.copy(av.add(bv).multiplyScalar(.5));m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());m.castShadow=true;parent.add(m);return m;
+ m.position.copy(av.add(bv).multiplyScalar(.5));m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());m.castShadow=true;m.userData.pzCastShadow=d.length()>.7;parent.add(m);return m;
 }
 function addWallMachinery(parent,n,accent){
  const steel=mat('machinerySteel',0x293844,0,.46,.84),dark=mat('machineryDark',0x0b151e,0,.7,.52);
@@ -296,8 +297,7 @@ function addCeilingLamps(parent,n,accent){
    box(g,frame,[0,0,0],[3.2,.18,1.1]);
    box(g,mat('lampDiffuser',0x9cddf0,0x4592ac,.24,.12),[0,-.105,0],[2.55,.035,.68]);
    for(const s of [-1,1])box(g,mat('lampEnd',accent,accent,.24,.35),[s*1.48,-.12,0],[.12,.06,.82]);
-   const light=new THREE.PointLight(accent,n>=13?.72:.48,13,2.1);light.position.set(0,-.28,0);g.add(light);
-   FX.lights.push({light,phase:Math.random()*10,base:light.intensity,kind:n>=13?'unstable':'steady'});
+   if(FX.lights.length<CFG[profile].lights&&((x===-22||x===0||x===22)&&(z===-28||z===0||z===28))){const light=new THREE.PointLight(accent,n>=13?.72:.48,15,2.1);light.position.set(0,-.28,0);g.add(light);FX.lights.push({light,phase:Math.random()*10,base:light.intensity,kind:n>=13?'unstable':'steady'})}
   }
  }
 }
@@ -397,7 +397,7 @@ function buildEnvironment(n){
   key.shadow.camera.left=-34;key.shadow.camera.right=34;
   key.shadow.camera.top=46;key.shadow.camera.bottom=-46;
   key.shadow.camera.near=.5;key.shadow.camera.far=70;
-  key.shadow.bias=-.00035;key.shadow.normalBias=.035;key.shadow.radius=3;
+  key.shadow.bias=-.00035;key.shadow.normalBias=.035;key.shadow.radius=3;key.shadow.camera.updateProjectionMatrix();
   W.__pzKeyLight=key;
  }
  refreshShadowFlags();
@@ -439,7 +439,7 @@ function weaponDetail(){
  const steel=mat('weaponSteel',0x34434d,0,.28,.91);
  const edge=mat('weaponEdge',0x82939c,0,.24,.94);
  const dark=mat('weaponDark',0x101820,0,.54,.72);
- const emissive=mat('weaponEnergy',d.col,d.col,.2,.55);
+ const emissive=mat('weaponEnergy_'+P.cur,d.col,d.col,.2,.55);
  if(d.gun){
   // Raised top rail with repeating slots.
   box(w,steel,[0,.115,.33],[.12,.045,.67]);
