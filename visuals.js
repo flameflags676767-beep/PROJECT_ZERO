@@ -494,11 +494,14 @@
         else if(b.type==='lamp')b.mesh.material.opacity=.68+.22*Math.sin(t*2.2+b.phase);
         else if(b.type==='pool')b.mesh.material.opacity=.11+.05*Math.sin(t*1.5+b.phase);
       }
-      const camT=t*.15;
-      camera.position.x=Math.sin(camT)*6;
-      camera.position.y=3.5+Math.sin(camT*.7)*.35;
-      camera.position.z=39+Math.cos(camT)*1.1;
-      camera.lookAt(0,2.5,31);
     }
     pzBaseLoop();
+    // The original loop writes its own menu camera before rendering; render the
+    // dedicated hangar view afterward so it is the visible title-screen camera.
+    if(PZ_MENU&&PZ_MENU.visible){
+      const t=performance.now()*.001,camT=t*.15;
+      camera.position.set(Math.sin(camT)*6,3.5+Math.sin(camT*.7)*.35,39+Math.cos(camT)*1.1);
+      camera.lookAt(0,2.5,31);
+      renderer.render(scene,camera);
+    }
   };
