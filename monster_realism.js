@@ -170,8 +170,131 @@ function buildOvermind(b){
  return {root,...m};
 }
 function bossGeneric(b){const root=new THREE.Group();b.m.add(root);sphere(root,F2,[0,2.8,0],[1.6,2.1,1.2]);sphere(root,S,[0,3.7,-.35],[1.6,1.1,.7]);const c=makeCore(root,[0,3.1,1],.32);for(const side of [-1,1]){sphere(root,S,[side*1.05,3.9,.1],[.7,.75,.45]);spike(root,[side*.75,4.25,0],[side*1.2,5.15,-.3],.18,B)}return {root,core:c}}
+
+
+function bossGuard(b){
+ const root=new THREE.Group();b.m.add(root);const m={arms:[],legs:[],core:null};
+ const armor=M,metalDark=D,redEye=EYE;
+ // Broad armored chest and segmented pelvis.
+ sphere(root,metalDark,[0,3.3,0],[1.65,1.7,1.15],false);
+ sphere(root,M,[0,3.65,.1],[1.82,1.3,1.15],false);
+ box(root,S,[0,3.35,.85],[1.65,.76,.18]);
+ box(root,metalDark,[0,2.2,.08],[1.22,.66,.85]);
+ box(root,S2,[0,2.08,.52],[1.12,.34,.22]);
+ // Head, reinforced brow, red eye slit and cheek guards.
+ sphere(root,metalDark,[0,5.25,.05],[.72,.87,.7],false);
+ box(root,S,[0,5.63,.55],[1.1,.24,.32]);
+ box(root,redEye,[0,5.39,.7],[.67,.08,.045]);
+ for(const side of [-1,1]){
+  sphere(root,M,[side*.86,4.7,0],[.65,.77,.72],false);
+  box(root,S,[side*.78,5.04,.38],[.52,.36,.38],[0,0,side*.18]);
+  spike(root,[side*.45,5.74,-.02],[side*.88,6.5,-.45],.19,B);
+  const arm=new THREE.Group();arm.position.set(side*1.2,4.2,0);root.add(arm);
+  sphere(arm,M,[side*.18,-.25,0],[.48,.54,.46],false);
+  box(arm,S,[side*.2,-.38,.2],[.65,.45,.5]);
+  seg(arm,[side*.2,-.5,0],[side*.35,-1.18,.08],.34,.24,M);
+  sphere(arm,metalDark,[side*.35,-1.18,.08],[.39,.3,.42],false);
+  box(arm,S,[side*.35,-1.2,.34],[.42,.28,.12]);
+  for(let i=0;i<3;i++)spike(arm,[side*.25+(i-1)*.14,-1.34,.4],[side*.28+(i-1)*.18,-1.7,.7],.075,B);
+  m.arms.push(arm);
+  const leg=new THREE.Group();leg.position.set(side*.62,2.0,0);root.add(leg);
+  seg(leg,[0,0,0],[side*.08,-.65,0],.4,.32,metalDark);
+  sphere(leg,S,[side*.08,-.65,.13],[.43,.3,.47],false);
+  seg(leg,[side*.08,-.65,0],[side*.12,-1.3,.08],.29,.22,M);
+  box(leg,S,[side*.12,-1.38,.25],[.68,.3,.95]);
+  m.legs.push(leg);
+ }
+ // Shoulder-mounted reactor housings and power conduits.
+ for(const side of [-1,1]){
+  const pod=new THREE.Group();pod.position.set(side*1.55,4.7,-.2);root.add(pod);
+  sphere(pod,S,[0,0,0],[.48,.48,.62],false);
+  const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.22,.3,.9,16),metalDark);
+  barrel.rotation.x=Math.PI/2;barrel.position.z=-.55;pod.add(barrel);
+  ring(pod,[0,0,-.98],.24,redEye);
+ }
+ const chest=makeCore(root,[0,3.6,1.08],.28);m.core=chest;
+ return {root,...m};
+}
+function bossSlime(b){
+ const root=new THREE.Group();b.m.add(root);const m={feelers:[],core:null};
+ const goo=new THREE.MeshPhysicalMaterial({color:0x7731a0,roughness:.12,metalness:.04,transparent:true,opacity:.78,transmission:.28,thickness:1.2,clearcoat:1,clearcoatRoughness:.08});
+ const inner=new THREE.MeshPhysicalMaterial({color:0xc28be6,roughness:.2,transparent:true,opacity:.56,transmission:.4,thickness:.8});
+ sphere(root,goo,[0,2.2,0],[2.6,2.15,2.5]);
+ sphere(root,inner,[0,2.4,.35],[1.65,1.45,1.55]);
+ // Layered lobes and suspended specimen fragments.
+ for(let i=0;i<12;i++){
+  const a=i/12*Math.PI*2,x=Math.cos(a),z=Math.sin(a);
+  sphere(root,goo,[x*1.85,1.1+(i%4)*.55,z*1.65],[.62,.74,.62]);
+  sphere(root,inner,[x*1.35,2.1+(i%3)*.35,z*1.2],[.28,.32,.28],false);
+ }
+ const c=makeCore(root,[0,2.25,1.95],.52);m.core=c;
+ for(let i=0;i<8;i++){
+  const a=i/8*Math.PI*2,g=new THREE.Group();g.position.set(Math.cos(a)*1.75,1.8,Math.sin(a)*1.5);root.add(g);
+  tube(g,[[0,0,0],[Math.cos(a)*.4,-.4,Math.sin(a)*.3],[Math.cos(a)*.8,-.8,Math.sin(a)*.7],[Math.cos(a)*1.2,-.65,Math.sin(a)*1.1]],.13,goo,28);
+  m.feelers.push(g);
+ }
+ return {root,...m};
+}
+function bossTitan(b){
+ const root=new THREE.Group();b.m.add(root);const m={arms:[],legs:[],cores:[]};
+ const plateMetal=metal(0x343e49),darkPlate=metal(0x18212a),glowMat=EYE;
+ sphere(root,darkPlate,[0,4.35,0],[2.0,2.55,1.3],false);
+ box(root,plateMetal,[0,4.25,.42],[3.55,2.0,.75]);
+ box(root,darkPlate,[0,3.0,.2],[2.2,.85,1.2]);
+ sphere(root,darkPlate,[0,6.3,.05],[.88,.9,.8],false);
+ box(root,plateMetal,[0,6.5,.5],[1.4,.35,.4]);
+ box(root,glowMat,[0,6.25,.78],[.75,.12,.05]);
+ // Layered chest armor and paired shoulder shields.
+ for(let i=0;i<4;i++){
+  const y=4.9-i*.44;
+  box(root,plateMetal,[0,y,.85],[2.2-i*.16,.32,.16]);
+ }
+ const c=makeCore(root,[0,4.25,1.0],.4);m.cores.push(c);
+ for(const side of [-1,1]){
+  sphere(root,plateMetal,[side*1.95,5.6,0],[1.0,1.05,1.1],false);
+  plate(root,[side*2.08,5.7,.25],[.9,1.0,.5],darkPlate,side*.14);
+  for(let i=0;i<3;i++)spike(root,[side*(1.45+i*.27),6.25,-.1],[side*(2.1+i*.5),7.25+i*.18,-.38],.2,plateMetal);
+  const arm=new THREE.Group();arm.position.set(side*1.65,4.85,0);root.add(arm);
+  seg(arm,[0,0,0],[side*.35,-.85,.08],.5,.38,darkPlate);
+  sphere(arm,plateMetal,[side*.35,-.85,.15],[.62,.48,.55],false);
+  seg(arm,[side*.35,-.85,.08],[side*.55,-1.65,.25],.38,.27,darkPlate);
+  sphere(arm,plateMetal,[side*.55,-1.65,.34],[.52,.4,.58],false);
+  for(let i=0;i<4;i++)spike(arm,[side*.44+(i-1.5)*.17,-1.8,.48],[side*.5+(i-1.5)*.21,-2.25,.78],.1,B);
+  m.arms.push(arm);
+  const leg=new THREE.Group();leg.position.set(side*.8,2.7,0);root.add(leg);
+  seg(leg,[0,0,0],[side*.15,-.95,0],.48,.38,darkPlate);
+  sphere(leg,plateMetal,[side*.15,-.95,.16],[.5,.42,.56],false);
+  seg(leg,[side*.15,-.95,0],[side*.2,-1.75,.1],.35,.26,darkPlate);
+  box(leg,plateMetal,[side*.2,-1.82,.4],[.78,.36,1.05]);
+  m.legs.push(leg);
+ }
+ return {root,...m};
+}
+function bossPhantom(b){
+ const root=new THREE.Group();b.m.add(root);const m={arms:[],legs:[],core:null};
+ const ghost=new THREE.MeshPhysicalMaterial({color:0x3a7188,roughness:.18,metalness:.28,transparent:true,opacity:.48,transmission:.18,thickness:.8,emissive:0x0d2736,emissiveIntensity:.7,side:THREE.DoubleSide,depthWrite:false});
+ const darkGhost=new THREE.MeshStandardMaterial({color:0x162c3a,roughness:.25,metalness:.5,transparent:true,opacity:.8});
+ // Thin elongated floating torso and smooth featureless skull.
+ sphere(root,ghost,[0,2.4,0],[.66,1.35,.4]);
+ sphere(root,darkGhost,[0,3.65,.02],[.48,.62,.42]);
+ box(root,glow(0x68e7ff),[0,3.69,.42],[.44,.055,.035]);
+ for(const side of [-1,1]){
+  const arm=new THREE.Group();arm.position.set(side*.55,3.25,0);root.add(arm);
+  tube(arm,[[0,0,0],[side*.28,-.55,.03],[side*.42,-1.15,.16],[side*.3,-1.6,.28]],.12,ghost,24);
+  claws(arm,[side*.3,-1.6,.28],side,.82,ghost);m.arms.push(arm);
+  const leg=new THREE.Group();leg.position.set(side*.25,1.55,0);root.add(leg);
+  tube(leg,[[0,0,0],[side*.15,-.65,.02],[side*.3,-1.25,.13],[side*.23,-1.8,.32]],.14,darkGhost,24);
+  spike(leg,[side*.23,-1.8,.32],[side*.36,-2.05,.6],.09,ghost);m.legs.push(leg);
+ }
+ m.core=makeCore(root,[0,2.45,.42],.26);
+ for(let i=0;i<8;i++){
+  const a=i*Math.PI/4,t=bossTentacle(root,a,2.1,.07,ghost);m.arms.push(t);
+ }
+ return {root,...m};
+}
+
 const oldStartBoss=startBoss;
-startBoss=function(id){oldStartBoss(id);const b=W&&W.boss;if(!b||b.__pzReal)return;try{let model;if(id==='ZERO')model=buildZero(b);else if(id==='QUEEN')model=buildQueen(b);else if(id==='SUBJ')model=buildSubject(b);else if(id==='OVER')model=buildOvermind(b);else model=bossGeneric(b);const keep=model.outer||model.root;for(const child of b.m.children){if(child!==keep)child.visible=false}b.__pzReal={id,model,phase:Math.random()*6}}catch(e){console.warn('PZ realistic boss build',id,e)}};
+startBoss=function(id){oldStartBoss(id);const b=W&&W.boss;if(!b||b.__pzReal)return;try{let model;if(id==='ZERO')model=buildZero(b);else if(id==='QUEEN')model=buildQueen(b);else if(id==='SUBJ')model=buildSubject(b);else if(id==='OVER')model=buildOvermind(b);else if(id==='GUARD')model=bossGuard(b);else if(id==='SLIME')model=bossSlime(b);else if(id==='TITAN')model=bossTitan(b);else if(id==='PHANTOM')model=bossPhantom(b);else model=bossGeneric(b);const keep=model.outer||model.root;for(const child of b.m.children){if(child!==keep)child.visible=false}b.__pzReal={id,model,phase:Math.random()*6}}catch(e){console.warn('PZ realistic boss build',id,e)}};
 
 const oldUpdate=update;
 update=function(raw){
