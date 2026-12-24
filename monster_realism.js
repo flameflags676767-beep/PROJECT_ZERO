@@ -171,7 +171,7 @@ function buildOvermind(b){
 }
 function bossGeneric(b){const root=new THREE.Group();b.m.add(root);sphere(root,F2,[0,2.8,0],[1.6,2.1,1.2]);sphere(root,S,[0,3.7,-.35],[1.6,1.1,.7]);const c=makeCore(root,[0,3.1,1],.32);for(const side of [-1,1]){sphere(root,S,[side*1.05,3.9,.1],[.7,.75,.45]);spike(root,[side*.75,4.25,0],[side*1.2,5.15,-.3],.18,B)}return {root,core:c}}
 const oldStartBoss=startBoss;
-startBoss=function(id){oldStartBoss(id);const b=W&&W.boss;if(!b||b.__pzReal)return;try{let model;if(id==='ZERO')model=buildZero(b);else if(id==='QUEEN')model=buildQueen(b);else if(id==='SUBJ')model=buildSubject(b);else if(id==='OVER')model=buildOvermind(b);else model=bossGeneric(b);b.__pzReal={id,model,phase:Math.random()*6}}catch(e){console.warn('PZ realistic boss build',id,e)}};
+startBoss=function(id){oldStartBoss(id);const b=W&&W.boss;if(!b||b.__pzReal)return;try{let model;if(id==='ZERO')model=buildZero(b);else if(id==='QUEEN')model=buildQueen(b);else if(id==='SUBJ')model=buildSubject(b);else if(id==='OVER')model=buildOvermind(b);else model=bossGeneric(b);const keep=model.outer||model.root;for(const child of b.m.children){if(child!==keep)child.visible=false}b.__pzReal={id,model,phase:Math.random()*6}}catch(e){console.warn('PZ realistic boss build',id,e)}};
 
 const oldUpdate=update;
 update=function(raw){
