@@ -233,6 +233,13 @@ update=function(raw){
  originalUpdate(raw);
  animate(Math.min(raw,.05));
 };
+const originalStartFloor=startFloor;
+startFloor=function(n){
+ AI.noise=null;AI.stepMeter=0;AI.lastPlayer.set(PL.x,PL.y,PL.z);
+ originalStartFloor(n);
+ AI.lastPlayer.set(PL.x,PL.y,PL.z);
+};
+
 const originalBossStart=startBoss;
 startBoss=function(id){
  originalBossStart(id);
