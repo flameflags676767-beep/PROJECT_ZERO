@@ -238,7 +238,7 @@
         for(let i=0;i<3;i++) sphere(e.mesh,glow(0xff5368),[(i-1)*.16,y+.1,zf+.08],[.055,.055,.045]);
       }
       if(type==='DRONE') torus(e.mesh,glow(0xff3656),[0,.03,0],[.68,.68,.68],[Math.PI/2,0,0]);
-      e.__pzVisual={core,halo,phase:Math.random()*6};
+      e.__pzVisual={core,halo,phase:Math.random()*6,baseScale:core.scale.clone()};
     } catch(err) { console.warn('PZ creature visuals:',err); }
     return e;
   };
@@ -291,7 +291,7 @@
       }
       if(W&&W.enemies) for(const e of W.enemies) if(e.__pzVisual) {
         const v=e.__pzVisual,p=(W.t||0)*2+v.phase;
-        v.core.scale.set(.19*(1+.12*Math.sin(p)),.19*(1+.12*Math.sin(p)),.1);
+        const pulse=1+.12*Math.sin(p); v.core.scale.copy(v.baseScale).multiplyScalar(pulse);
         v.halo.rotation.z=p*.3;
       }
       if(W&&W.boss&&W.boss.__pzVisual) {
