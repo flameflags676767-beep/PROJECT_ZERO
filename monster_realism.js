@@ -294,7 +294,7 @@ function bossPhantom(b){
 }
 
 const oldStartBoss=startBoss;
-startBoss=function(id){oldStartBoss(id);const b=W&&W.boss;if(!b||b.__pzReal)return;try{let model;if(id==='ZERO')model=buildZero(b);else if(id==='QUEEN')model=buildQueen(b);else if(id==='SUBJ')model=buildSubject(b);else if(id==='OVER')model=buildOvermind(b);else if(id==='GUARD')model=bossGuard(b);else if(id==='SLIME')model=bossSlime(b);else if(id==='TITAN')model=bossTitan(b);else if(id==='PHANTOM')model=bossPhantom(b);else model=bossGeneric(b);const keep=model.outer||model.root;for(const child of b.m.children){if(child!==keep)child.visible=false}b.__pzReal={id,model,phase:Math.random()*6}}catch(e){console.warn('PZ realistic boss build',id,e)}};
+startBoss=function(id){oldStartBoss(id);const b=W&&W.boss;if(!b||b.__pzReal)return;try{let model;if(id==='ZERO')model=buildZero(b);else if(id==='QUEEN')model=buildQueen(b);else if(id==='SUBJ')model=buildSubject(b);else if(id==='OVER')model=buildOvermind(b);else if(id==='GUARD')model=bossGuard(b);else if(id==='SLIME')model=bossSlime(b);else if(id==='TITAN')model=bossTitan(b);else if(id==='PHANTOM')model=bossPhantom(b);else model=bossGeneric(b);const keep=model.outer||model.root;for(const child of b.m.children){if(child!==keep){const isWeakPoint=(b.weak||[]).some(w=>w.m===child);child.visible=!!isWeakPoint}}b.__pzReal={id,model,phase:Math.random()*6}}catch(e){console.warn('PZ realistic boss build',id,e)}};
 
 const oldUpdate=update;
 update=function(raw){
