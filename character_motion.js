@@ -12,7 +12,7 @@ const mat=(color,emissive=0)=>new THREE.MeshStandardMaterial({
  color,metalness:.72,roughness:.3,emissive:color,emissiveIntensity:emissive
 });
 function decorateArms(){
- if(!window.PM||!PM.armL||!PM.armR)return;
+ if(!(typeof PM!=='undefined'?PM:null)||!PM.armL||!PM.armR)return;
  if(PM.__pzDecorated)return;
  PM.__pzDecorated=true;
  const cuff=mat(0x263b48,.22),glow=mat(0x00e9df,1.1);
@@ -31,14 +31,14 @@ function trigger(kind){
  state.actionKind=kind;
 }
 addEventListener('keydown',e=>{
- if(e.repeat||!window.G||G.state!=='play')return;
+ if(e.repeat||!(typeof G!=='undefined'?G:null)||G.state!=='play')return;
  if(e.code==='KeyF')trigger('interact');
  else if(e.code==='KeyH')trigger('med');
  else if(e.code==='Space')trigger('jump');
  else if(e.code==='ShiftLeft')trigger('dodge');
 });
 function animate(dt){
- if(!window.PM||!PM.armL||!PM.armR||!window.G)return;
+ if(!(typeof PM!=='undefined'?PM:null)||!PM.armL||!PM.armR||!(typeof G!=='undefined'?G:null))return;
  decorateArms();
  const g=G,walking=!!(g.K&&(g.K.KeyW||g.K.KeyA||g.K.KeyS||g.K.KeyD));
  const sprint=walking&&!!(g.K.KeyShiftLeft||g.K.ShiftLeft);
@@ -47,7 +47,7 @@ function animate(dt){
  const pulse=Math.sin(t*(sprint?15:walking?10:2.2));
  const idle=Math.sin(t*1.35)*.018;
  const bob=walking?pulse*(sprint?.19:.11):idle;
- const dodge=g.dodgeT>0,air=PM.g.position.y>.08;
+ const dodge=g.dodgeT>0,air=(typeof PL!=='undefined'&&PL.y>.08);
  if(!state.wasGrounded&&!air)state.landing=.22;
  state.wasGrounded=!air;
  state.landing=Math.max(0,state.landing-dt);
