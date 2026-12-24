@@ -447,7 +447,7 @@ function showSubtitle(line){
 }
 function startCinematic(kind){
  const story=STORIES[kind]||STORIES.normal;
- PZC.active=true;PZC.time=0;PZC.shot=0;PZC.line=-1;PZC.sequence=story;
+ PZC.active=true;PZC.completed=false;PZC.time=0;PZC.shot=0;PZC.line=-1;PZC.sequence=story;
  PZC.backup={
   group:W.group,dyn:W.dyn,groupVisible:W.group?W.group.visible:true,dynVisible:W.dyn?W.dyn.visible:true,
   playerVisible:PM&&PM.g?PM.g.visible:true,background:scene.background?scene.background.clone():null,
@@ -503,7 +503,7 @@ function endAnimCinematic(raw){
 }
 function finishSequence(){
  if(!PZC.active)return;
- PZC.active=false;
+ PZC.active=false;PZC.completed=true;
  try{if('speechSynthesis'in window)window.speechSynthesis.cancel()}catch(e){}
  const p=$('panel'),story=PZC.sequence;
  if(!p||!story)return;
@@ -525,13 +525,13 @@ function finishSequence(){
   '<button class="secondary" id="pz-close">CLOSE ARCHIVE</button>'+
   '</div></div></div>';
  const title=document.getElementById('pz-title');if(title)title.onclick=()=>{cleanupCinematic();toMenu()};
- const retry=document.getElementById('pz-retry');if(retry)retry.onclick=()=>{cleanupCinematic();P.dead=0;retry()};
+ const retryButton=document.getElementById('pz-retry');if(retryButton)retryButton.onclick=()=>{cleanupCinematic();P.dead=0;retryGame()};
  const replay=document.getElementById('pz-replay');if(replay)replay.onclick=()=>startCinematic(EN_K);
  const v=document.getElementById('pz-voice');if(v)v.onclick=()=>{PZC.voice=!PZC.voice;v.textContent='VOICE: '+(PZC.voice?'ON':'OFF')};
  const close=document.getElementById('pz-close');if(close)close.onclick=()=>{cleanupCinematic();toMenu()};
 }
 function cleanupCinematic(){
- PZC.active=false;
+ PZC.active=false;PZC.completed=false;
  try{if('speechSynthesis'in window)window.speechSynthesis.cancel()}catch(e){}
  if(PZC.stage){disposeGroup(PZC.stage);PZC.stage=null}
  const b=PZC.backup;
@@ -548,6 +548,7 @@ function cleanupCinematic(){
 window.pzCleanupCinematic=cleanupCinematic;
 window.pzCinematicSkip=finishSequence;
 
+const retryGame=retry;
 const oldShowEnding=showEnding;
 showEnding=function(kind){
  EN_K=kind||'normal';G.state='end';document.exitPointerLock&&document.exitPointerLock();
@@ -556,7 +557,7 @@ showEnding=function(kind){
  startCinematic(EN_K);
 };
 const oldEndAnim=endAnim;
-endAnim=function(dt){if(PZC.active)endAnimCinematic(dt);else oldEndAnim(dt)};
+endAnim=function(dt){if(PZC.active)endAnimCinematic(dt);else if(!PZC.completed)oldEndAnim(dt)};
 
 const oldBossStart=startBoss;
 startBoss=function(id){
