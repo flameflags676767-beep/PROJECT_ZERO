@@ -186,12 +186,73 @@ function killEnemy(e){e.dead=1;W.dyn.remove(e.mesh);P.kills++;P.en=Math.min(P.ma
  if(Math.random()<.3)spawnPick('ammo',e.pos.x,e.pos.z);else if(Math.random()<.12)spawnPick('hp',e.pos.x,e.pos.z);
  W.enemies.splice(W.enemies.indexOf(e),1)}
 function safe(){return PL.z>22&&!(W.boss&&!W.boss.dead)}
+// Navigate around cargo and laboratory obstacles rather than remaining pinned to them.
+function enemyCanOccupy(x,z,r){
+ if(x<-HX+r||x>HX-r||z<-HZ+r||z>HZ-r)return false;
+ for(const o of W.obs){if(o.h<.65)continue;const cx=cl(x,o.x0,o.x1),cz=cl(z,o.z0,o.z1),dx=x-cx,dz=z-cz;if(dx*dx+dz*dz<(r+.12)*(r+.12))return false}
+ return true;
+}
+function enemySegmentClear(ax,az,bx,bz,r){
+ const dx=bx-ax,dz=bz-az,n=Math.max(2,Math.ceil(Math.hypot(dx,dz)/.32));
+ for(let i=1;i<=n;i++){const t=i/n;if(!enemyCanOccupy(ax+dx*t,az+dz*t,r))return false}return true;
+}
+function enemyRayRectT(ax,az,bx,bz,o,pad){
+ const minX=o.x0-pad,maxX=o.x1+pad,minZ=o.z0-pad,maxZ=o.z1+pad,dx=bx-ax,dz=bz-az;let lo=0,hi=1;
+ const clip=(p,q)=>{if(Math.abs(p)<1e-8)return q>=0;const t=q/p;if(p<0){if(t>hi)return false;if(t>lo)lo=t}else{if(t<lo)return false;if(t<hi)hi=t}return true};
+ if(!clip(-dx,ax-minX)||!clip(dx,maxX-ax)||!clip(-dz,az-minZ)||!clip(dz,maxZ-az))return null;
+ return hi>=0&&lo<=1?Math.max(0,lo):null;
+}
+function enemyFindRoute(e,gx,gz){
+ const r=e.d.r+.5,ax=e.pos.x,az=e.pos.z;let first=null;
+ for(const o of W.obs){if(o.h<.65)continue;const t=enemyRayRectT(ax,az,gx,gz,o,r+.18);if(t!==null&&(!first||t<first.t))first={o,t}}
+ if(!first)return[{x:gx,z:gz}];
+ const o=first.o,pad=r+.48;
+ const corners=[[o.x0-pad,o.z0-pad],[o.x0-pad,o.z1+pad],[o.x1+pad,o.z0-pad],[o.x1+pad,o.z1+pad]];
+ const pairs=[[0,1],[2,3],[0,2],[1,3]];
+ let best=null,bestCost=Infinity;
+ for(const pair of pairs){
+  const a=corners[pair[0]],b=corners[pair[1]];
+  const da=Math.hypot(a[0]-ax,a[1]-az),db=Math.hypot(b[0]-ax,b[1]-az);
+  const near=da<=db?a:b,far=da<=db?b:a;
+  const nearGoal=Math.hypot(gx-near[0],gz-near[1]),farGoal=Math.hypot(gx-far[0],gz-far[1]);
+  if(farGoal>=nearGoal-.05)continue;
+  if(Math.hypot(near[0]-ax,near[1]-az)<.85)continue;
+  if(!enemyCanOccupy(near[0],near[1],e.d.r)||!enemyCanOccupy(far[0],far[1],e.d.r))continue;
+  if(!enemySegmentClear(ax,az,near[0],near[1],e.d.r)||!enemySegmentClear(near[0],near[1],far[0],far[1],e.d.r))continue;
+  const cost=da<=db?da+Math.hypot(far[0]-near[0],far[1]-near[1])+farGoal*.92:
+   db+Math.hypot(far[0]-near[0],far[1]-near[1])+farGoal*.92;
+  if(cost<bestCost){bestCost=cost;best=[{x:near[0],z:near[1]},{x:far[0],z:far[1]}]}
+ }
+ return best||[{x:gx,z:gz}];
+}
+function moveEnemyWithAvoidance(e,vx,vz,dt){
+ const speed=Math.hypot(vx,vz);if(speed<.001||dt<=0)return;
+ let dx=vx/speed,dz=vz/speed;
+ const toPlayerX=PL.x-e.pos.x,toPlayerZ=PL.z-e.pos.z,approachDot=vx*toPlayerX+vz*toPlayerZ;
+ if(e.st!=='wind'&&((e.d.k==='m'||e.d.k==='a')||approachDot>0.1)){
+  const gx=PL.x,gz=PL.z,clear=enemySegmentClear(e.pos.x,e.pos.z,gx,gz,e.d.r);
+  if(clear){e.navRoute=null;e.navIndex=0}
+  if(!clear){
+   const goalShift=Math.hypot(gx-(e.navGoalX===undefined?gx:e.navGoalX),gz-(e.navGoalZ===undefined?gz:e.navGoalZ));
+   if(!e.navRoute||e.navIndex>=e.navRoute.length||goalShift>3.5){e.navRoute=enemyFindRoute(e,gx,gz);e.navIndex=0;e.navGoalX=gx;e.navGoalZ=gz}
+   while(e.navIndex<e.navRoute.length&&Math.hypot(e.pos.x-e.navRoute[e.navIndex].x,e.pos.z-e.navRoute[e.navIndex].z)<.82)e.navIndex++;
+   if(e.navIndex>=e.navRoute.length){e.navRoute=enemyFindRoute(e,gx,gz);e.navIndex=0;e.navGoalX=gx;e.navGoalZ=gz}
+   const target=e.navRoute[e.navIndex]||{x:gx,z:gz},d=Math.hypot(target.x-e.pos.x,target.z-e.pos.z)||1;dx=(target.x-e.pos.x)/d;dz=(target.z-e.pos.z)/d
+  }
+ }
+ const tryStep=(ux,uz)=>{const nx=e.pos.x+ux*speed*dt,nz=e.pos.z+uz*speed*dt;if(!enemyCanOccupy(nx,nz,e.d.r))return false;e.pos.x=nx;e.pos.z=nz;return true};
+ if(tryStep(dx,dz))return;
+ const angles=[.42,-.42,.82,-.82,1.22,-1.22,1.57,-1.57,1.95,-1.95,2.45,-2.45,Math.PI],tx=PL.x-e.pos.x,tz=PL.z-e.pos.z,tl=Math.hypot(tx,tz)||1;
+ let best=null,scoreBest=-Infinity;
+ for(const a of angles){const ca=Math.cos(a),sa=Math.sin(a),ux=dx*ca-dz*sa,uz=dx*sa+dz*ca,nx=e.pos.x+ux*speed*dt,nz=e.pos.z+uz*speed*dt;if(!enemyCanOccupy(nx,nz,e.d.r))continue;const score=(ux*dx+uz*dz)*1.65+(ux*tx+uz*tz)/tl*.35;if(score>scoreBest){scoreBest=score;best={x:nx,z:nz}}}
+ if(best){e.pos.x=best.x;e.pos.z=best.z;return}
+ const sx=e.pos.x+dx*speed*dt,sz=e.pos.z+dz*speed*dt;if(enemyCanOccupy(sx,e.pos.z,e.d.r))e.pos.x=sx;if(enemyCanOccupy(e.pos.x,sz,e.d.r))e.pos.z=sz;
+}
 function updEnemies(){const dt=G.edt,pc=V(PL.x,PL.y+1,PL.z);const camp=G.still>3.5;
  for(const e of W.enemies){const d=e.d,dx=PL.x-e.pos.x,dz=PL.z-e.pos.z,dist=Math.hypot(dx,dz)||.01,nx=dx/dist,nz=dz/dist;
   if(e.barT>0){e.barT-=dt;e.bar.visible=e.barT>0;e.bar.quaternion.copy(camera.quaternion);e.bar.quaternion.premultiply(e.mesh.quaternion.clone().invert());e.fi.scale.x=Math.max(.01,e.hp/e.max*1.2);e.fi.position.x=-(1-e.hp/e.max)*.6}
   if(e.stun>0){e.stun-=dt;continue}
-  if(!e.aggro){if(dist<24&&!safe()){e.aggro=true;sfx('growl')}else{e.mesh.position.copy(e.pos);continue}}
-  if(safe()&&!e.summoned){e.aggro=false;continue}
+  if(!e.aggro){const detectRange=e.t==='DRONE'?52:e.t==='PARASITE'?46:42;if(dist<detectRange&&!safe()){e.aggro=true;e.lastAggro=W.t;sfx('growl')}else{e.mesh.position.copy(e.pos);continue}}
   e.cd-=dt;e.mesh.rotation.y=Math.atan2(dx,dz);e.ph+=dt*(e.st==='chase'?e.spd*2:1);
   const sp=e.spd*(camp?1.25:1);let vx=0,vz=0;
   if(d.k==='m'||d.k==='a'){
@@ -207,7 +268,7 @@ function updEnemies(){const dt=G.edt,pc=V(PL.x,PL.y+1,PL.z);const camp=G.still>3
    e.legs.forEach(r=>r.rotation.y+=dt*30)}
   // separation
   for(const o of W.enemies)if(o!==e){const ox=e.pos.x-o.pos.x,oz=e.pos.z-o.pos.z,od=Math.hypot(ox,oz);if(od<1.1&&od>.01){vx+=ox/od*2;vz+=oz/od*2}}
-  e.pos.x+=vx*dt;e.pos.z+=vz*dt;if(d.k!=='d')collide(e.pos,d.r);else{e.pos.x=cl(e.pos.x,-HX+1,HX-1);e.pos.z=cl(e.pos.z,-HZ+1,HZ-1)}
+  moveEnemyWithAvoidance(e,vx,vz,dt);if(d.k==='d'){e.pos.x=cl(e.pos.x,-HX+1,HX-1);e.pos.z=cl(e.pos.z,-HZ+1,HZ-1)}
   e.mesh.position.copy(e.pos);if(d.k!=='d')e.legs.forEach((l,i)=>l.rotation.x=Math.sin(e.ph*2+i*(d.k==='m'?3.14:1.5))*.6*(vx||vz?1:0))}
  if(!W.exit&&!BOSSF[P.floor]&&W.total&&!W.enemies.length)openDoor()}
 function openDoor(){W.exit=true;W.door.material=M(0x22ff88,2);sfx('door');banner('EXIT UNLOCKED','출구로 이동하십시오',2.5)}
