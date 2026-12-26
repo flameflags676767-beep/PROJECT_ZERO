@@ -29,7 +29,11 @@ if(typeof originalSpawn==='function'){
 function animateCreature(e,dt,time){
  if(!e||e.dead||!e.__pzReal||!e.__pzReal.root)return;
  const root=e.__pzReal.root,m=e.__pzReal.model||{};
- const s=e.__pzMotion||(e.__pzMotion={lastX:e.pos.x,lastZ:e.pos.z,phase:e.ph||0,hit:0});
+ const s=e.__pzMotion||(e.__pzMotion={});
+ if(!Number.isFinite(s.lastX))s.lastX=e.pos.x;
+ if(!Number.isFinite(s.lastZ))s.lastZ=e.pos.z;
+ if(!Number.isFinite(s.phase))s.phase=e.ph||0;
+ if(!Number.isFinite(s.hit))s.hit=0;
  const px=e.pos.x,pz=e.pos.z;
  const speed=dt>1e-4?Math.hypot(px-s.lastX,pz-s.lastZ)/dt:0;
  s.lastX=px;s.lastZ=pz;
@@ -75,7 +79,7 @@ function animateCreature(e,dt,time){
   (m.rotors||[]).forEach((rotor,i)=>{rotor.rotation.y+=dt*(wind?19: moving?14:9)*(i%2?-1:1)});
   if(m.ring)m.ring.rotation.z+=dt*.65;
   root.rotation.z=wind?Math.sin(time*15)*.12:Math.sin(time*2+s.phase)*.035;
-  root.position.y+=Math.sin(time*3+s.phase)*.025;
+  root.position.y=Math.sin(time*3+s.phase)*.025;
  }else if(e.t==='ABOM'){
   root.rotation.x=wind?-.18+Math.sin(time*11)*.035:moving?Math.abs(gait)*.02:idle*.01;
   (m.legs||[]).forEach((leg,i)=>{leg.rotation.x=moving?Math.sin((e.ph||time)*1.6+i*Math.PI)*.2:0});
