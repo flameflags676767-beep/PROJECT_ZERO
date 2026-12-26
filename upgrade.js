@@ -13,7 +13,10 @@
     ['energy', '과충전 코어', '최대 에너지 +20'],
     ['heal', '응급 재생', '체력 60 즉시 회복'],
     ['boss', '보스 분석기', '보스에게 주는 피해 +10%'],
-    ['regen', '나노 재생', '전투 중 매초 체력 +1']
+    ['regen', '나노 재생', '전투 중 매초 체력 +1'],
+    ['ultTime', 'TIME EXTENDER', 'Q 시간 정지 지속시간 +1초'],
+    ['ultShield', 'AEGIS AMPLIFIER', 'E 보호막 지속시간 +1초'],
+    ['ultOverload', 'CORE OVERLOAD', 'X 광역 공격 피해 +20%']
   ];
 
   const level = key => (P.perks && P.perks[key]) || 0;
@@ -170,6 +173,11 @@
     if (key === 'heal') {
       P.hp = Math.min(P.maxHp || 100, P.hp + 60);
     } else {
+      const ultimateKeys = ['ultTime', 'ultShield', 'ultOverload'];
+      if (ultimateKeys.includes(key) && level(key) >= 5) {
+        closePanel();
+        return;
+      }
       P.perks[key] = level(key) + 1;
       if (key === 'energy') {
         P.maxEn += 20;
@@ -187,7 +195,12 @@
     if (G.state !== 'play' || P.perkSeen.includes(floorNumber)) return;
 
     P.perkSeen.push(floorNumber);
-    const choices = PERKS.slice()
+    const ultimateKeys = ['ultTime', 'ultShield', 'ultOverload'];
+    const available = PERKS.filter(perk =>
+      !ultimateKeys.includes(perk[0]) || level(perk[0]) < 5
+    );
+    const choices = available
+      .slice()
       .sort(() => Math.random() - 0.5)
       .slice(0, 3);
 
