@@ -139,7 +139,9 @@
 
   function detectSteps(before,after,dt){
     if(!before||!after||!G.onG||PL.y>.06||G.dodgeT>0)return;
-    const moved=before.distanceTo(after);
+    // Footstep cadence follows horizontal travel only; vertical jumps/landings
+    // must not create false extra steps.
+    const moved=Math.hypot(after.x-before.x,after.z-before.z);
     if(moved<.0005)return;
     state.stepDistance+=moved;
     const sprint=!!G.K.ShiftLeft&&!G.aim&&!!G.K.KeyW;
