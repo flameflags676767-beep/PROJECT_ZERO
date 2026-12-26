@@ -59,7 +59,8 @@
     const found=nearestThreat();
     if(!found){state.threatRoot.style.opacity='0';state.threatVisible=false;return;}
     const dx=found.entity.pos.x-PL.x,dz=found.entity.pos.z-PL.z;
-    const angle=Math.atan2(dx,dz)-G.yaw;
+    // Zero degrees is straight ahead; positive angles point to the player's right.
+    const angle=Math.atan2(dx,-dz)+G.yaw;
     const wrapped=Math.atan2(Math.sin(angle),Math.cos(angle));
     const horizontal=cl(Math.sin(wrapped)*94,-94,94);
     const behind=Math.cos(wrapped)<0;
