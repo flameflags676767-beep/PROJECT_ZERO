@@ -62,11 +62,61 @@ function attachLimb(parent,s,y,z,arm=false){
 function coreAccent(root,p,size){return makeCore(root,p,size)}
 function buildInfected(root){
  const m={legs:[],arms:[],core:null};
- sphere(root,F2,[0,1.15,0],[.34,.5,.26]);sphere(root,F,[0,1.48,-.02],[.39,.36,.28]);sphere(root,S,[0,1.4,-.24],[.33,.38,.13]);sphere(root,F,[0,1.88,.02],[.23,.28,.22]);sphere(root,D,[0,1.69,.2],[.19,.12,.08]);
- for(const s of [-1,1]){sphere(root,EYE,[s*.105,1.93,.2],[.055,.05,.035],false);spike(root,[s*.17,1.98,0],[s*.25,2.25,-.12],.055,B);const arm=attachLimb(root,s*.39,1.48,0,true);m.arms.push(arm);m.legs.push(attachLimb(root,s*.16,.83,0,false))}
- for(let i=0;i<4;i++){const y=1.05+i*.16;seg(root,[-.28,y,.07],[-.04,y-.05,.26],.035,.025,B);seg(root,[.28,y,.07],[.04,y-.05,.26],.035,.025,B)}
- for(let i=0;i<5;i++)spike(root,[(i-2)*.12,1.35,-.27],[(i-2)*.17,1.55+(i%2)*.16,-.48],.045,S);
- m.core=coreAccent(root,[0,1.25,.29],.1);return m;
+ // Readable bipedal infected silhouette: hunched torso, distinct skull, jaw,
+ // long asymmetrical arms, digitigrade legs and visible claws.
+ sphere(root,F2,[0,1.18,0],[.43,.58,.3]);
+ sphere(root,F,[0,1.48,-.035],[.37,.36,.29]);
+ sphere(root,S,[0,1.3,-.245],[.36,.42,.11]);
+ // Neck and elongated skull
+ seg(root,[0,1.55,0],[0,1.76,.025],.16,.12,F);
+ sphere(root,F,[0,1.91,.035],[.255,.32,.235]);
+ sphere(root,D,[0,1.78,.215],[.205,.105,.075],false);
+ // Split jaw and teeth
+ sphere(root,F2,[0,1.69,.24],[.19,.095,.105]);
+ for(let i=0;i<5;i++)spike(root,[(i-2)*.065,1.72,.31],[(i-2)*.065,1.65,.34],.022,B);
+ // Deep-set glowing eyes, brow ridges and crown spines
+ for(const side of [-1,1]){
+  sphere(root,D,[side*.112,1.96,.225],[.09,.075,.055],false);
+  sphere(root,EYE,[side*.112,1.96,.272],[.043,.036,.022],false);
+  seg(root,[side*.055,2.045,.2],[side*.19,2.02,.19],.045,.035,F2);
+  spike(root,[side*.16,2.12,.02],[side*.29,2.38,-.08],.065,B);
+ }
+ // Rib cage and exposed sternum
+ for(let i=0;i<4;i++){
+  const y=1.05+i*.14;
+  seg(root,[-.34,y,.08],[-.055,y-.035,.27],.04,.027,B);
+  seg(root,[.34,y,.08],[.055,y-.035,.27],.04,.027,B);
+ }
+ seg(root,[0,.98,.19],[0,1.45,.29],.055,.035,B);
+ // Long, jointed arms with oversized hands and hooked fingers
+ for(const side of [-1,1]){
+  const arm=new THREE.Group();arm.position.set(side*.34,1.48,0);root.add(arm);
+  seg(arm,[0,0,0],[side*.13,-.38,.035],.135,.105,F);
+  sphere(arm,S,[side*.13,-.39,.1],[.14,.16,.15]);
+  seg(arm,[side*.13,-.39,.035],[side*.22,-.78,.17],.105,.075,F2);
+  sphere(arm,F2,[side*.22,-.79,.19],[.12,.14,.13]);
+  for(let j=0;j<4;j++){
+   const x=side*.22+(j-1.5)*.065;
+   seg(arm,[x,-.82,.2],[x+side*.035,-1.02,.31],.035,.018,F);
+   spike(arm,[x+side*.035,-1.02,.31],[x+side*.055,-1.15,.4],.035,B);
+  }
+  spike(arm,[side*.12,-.87,.2],[side*.02,-1.02,.36],.055,B);
+  m.arms.push(arm);
+  const leg=new THREE.Group();leg.position.set(side*.17,.82,0);root.add(leg);
+  seg(leg,[0,0,0],[side*.035,-.37,-.015],.17,.125,F2);
+  sphere(leg,S,[side*.035,-.38,.025],[.145,.14,.15]);
+  seg(leg,[side*.035,-.38,-.015],[side*.075,-.76,.11],.12,.075,F);
+  sphere(leg,F2,[side*.075,-.79,.18],[.17,.095,.26]);
+  for(let j=0;j<3;j++)spike(leg,[side*.075+(j-1)*.075,-.82,.34],[side*.075+(j-1)*.095,-.88,.49],.035,B);
+  m.legs.push(leg);
+ }
+ // Ragged dorsal growths make the outline unmistakably monstrous.
+ for(let i=0;i<6;i++){
+  const x=(i-2.5)*.115;
+  spike(root,[x,1.35,-.22],[x*1.25,1.58+(i%2)*.14,-.52],.065,S);
+ }
+ m.core=coreAccent(root,[0,1.22,.305],.085);
+ return m;
 }
 function buildCrawler(root){
  const m={legs:[],feelers:[],core:null};
