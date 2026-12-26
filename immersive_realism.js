@@ -46,7 +46,8 @@
       const x=R(-24,24),z=R(-31,24);
       if(Math.hypot(x,z-34)<9||blocked(x,z,1.4))continue;
       const radius=R(.75,1.8);
-      const mesh=new THREE.Mesh(new THREE.CircleGeometry(radius,24),wetMaterial);
+      const material=wetMaterial.clone();
+      const mesh=new THREE.Mesh(new THREE.CircleGeometry(radius,24),material);
       mesh.rotation.x=-Math.PI/2;
       mesh.rotation.z=R(0,Math.PI);
       mesh.position.set(x,.018,z);
@@ -110,6 +111,21 @@
     FX.motes=new THREE.Points(geometry,material);
     FX.motes.name='PZ_SUSPENDED_PARTICLES';
     FX.group.add(FX.motes);
+  }
+
+  function disposeImmersion(){
+    if(!FX.group)return;
+    const materials=new Set();
+    FX.group.traverse(object=>{
+      if(object.geometry)object.geometry.dispose();
+      if(object.material){
+        const list=Array.isArray(object.material)?object.material:[object.material];
+        list.forEach(material=>materials.add(material));
+      }
+    });
+    materials.forEach(material=>material.dispose());
+    if(FX.group.parent)FX.group.parent.remove(FX.group);
+    FX.group=null;FX.vents=[];FX.lamps=[];FX.puddles=[];FX.moteData=[];FX.motes=null;
   }
 
   function buildImmersion(n){
@@ -249,6 +265,7 @@
 
   const originalBuildFloor=buildFloor;
   buildFloor=function(n){
+    disposeImmersion();
     originalBuildFloor.apply(this,arguments);
     try{buildImmersion(n)}catch(error){console.warn('[PZ immersion] Environment:',error)}
   };
