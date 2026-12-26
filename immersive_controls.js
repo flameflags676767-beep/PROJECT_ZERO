@@ -152,8 +152,31 @@
     }
   }
 
+  const appliedSlot={z:0,y:0,rx:0,ry:0,rz:0};
+  const appliedArms={lx:0,lz:0,rx:0,rz:0};
+
+  function restoreWeaponOffsets(){
+    if(!PM||!PM.slot)return;
+    PM.slot.position.z-=appliedSlot.z;
+    PM.slot.position.y-=appliedSlot.y;
+    PM.slot.rotation.x-=appliedSlot.rx;
+    PM.slot.rotation.y-=appliedSlot.ry;
+    PM.slot.rotation.z-=appliedSlot.rz;
+    appliedSlot.z=appliedSlot.y=appliedSlot.rx=appliedSlot.ry=appliedSlot.rz=0;
+  }
+
+  function restoreArmOffsets(){
+    if(!PM||!PM.armL||!PM.armR)return;
+    PM.armL.rotation.x-=appliedArms.lx;
+    PM.armL.rotation.z-=appliedArms.lz;
+    PM.armR.rotation.x-=appliedArms.rx;
+    PM.armR.rotation.z-=appliedArms.rz;
+    appliedArms.lx=appliedArms.lz=appliedArms.rx=appliedArms.rz=0;
+  }
+
   const originalPlayerUpdate=updPlayer;
   updPlayer=function(dt){
+    restoreWeaponOffsets();
     const before=PL.clone();
     const selected=P.cur;
     const weapon=WD[selected];
@@ -168,15 +191,10 @@
 
     state.recoil=Math.max(0,state.recoil-Math.max(0,dt)*1.45);
     if(PM&&PM.slot){
-      PM.slot.position.z-=state.recoil;
-      PM.slot.rotation.x-=state.recoil*.72;
-      if(G.reloadT>0&&weapon&&weapon.gun){
-        const progress=cl(1-G.reloadT/Math.max(.01,weapon.rel),0,1);
-        const envelope=Math.sin(progress*Math.PI);
-        PM.slot.position.y+=envelope*.075;
-        PM.slot.rotation.y+=envelope*.065;
-        PM.slot.rotation.z+=Math.sin(progress*Math.PI*2)*.035;
-      }
+      appliedSlot.z=-state.recoil*.42;
+      appliedSlot.rx=-state.recoil*.34;
+      PM.slot.position.z+=appliedSlot.z;
+      PM.slot.rotation.x+=appliedSlot.rx;
     }
 
     detectSteps(before,PL.clone(),dt);
@@ -185,8 +203,10 @@
 
   const originalUpdate=update;
   update=function(raw){
+    restoreArmOffsets();
     const result=originalUpdate.apply(this,arguments);
     if(G.state!=='play'){
+      restoreArmOffsets();
       if(state.threatRoot)state.threatRoot.style.opacity='0';
       return result;
     }
@@ -197,8 +217,8 @@
     const phase=(W.t||0)*(sprinting?13:moving?8:1.5);
     state.bobPhase+=(phase-state.bobPhase)*Math.min(1,dt*7);
 
-    // Camera adjustments are applied after the normal camera solve, so offsets
-    // never accumulate between frames.
+    // updCam solves a fresh camera position every frame, so these small offsets
+    // are applied once after that solve and cannot accumulate.
     if(camera&&moving){
       const intensity=G.aim?.35:1;
       camera.position.y+=Math.abs(Math.sin(state.bobPhase))*(sprinting?.025:.012)*intensity;
@@ -212,9 +232,12 @@
     if(PM&&PM.armL&&PM.armR&&G.reloadT>0&&WD[P.cur]&&WD[P.cur].gun){
       const progress=cl(1-G.reloadT/Math.max(.01,WD[P.cur].rel),0,1);
       const beat=Math.sin(progress*Math.PI);
-      PM.armL.rotation.x-=beat*.22;
-      PM.armL.rotation.z-=beat*.12;
-      PM.armR.rotation.x-=beat*.06;
+      appliedArms.lx=-beat*.22;
+      appliedArms.lz=-beat*.12;
+      appliedArms.rx=-beat*.06;
+      PM.armL.rotation.x+=appliedArms.lx;
+      PM.armL.rotation.z+=appliedArms.lz;
+      PM.armR.rotation.x+=appliedArms.rx;
     }
 
     updateThreatIndicator();
