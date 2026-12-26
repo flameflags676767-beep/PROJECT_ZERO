@@ -175,11 +175,64 @@
     }
   }
 
+  const hudStyle=document.createElement('style');
+  hudStyle.id='pz-boss-readout-style';
+  hudStyle.textContent=[
+    '#pz-boss-readout{display:flex;justify-content:space-between;gap:12px;margin:0 0 5px;color:#d9efff;font:800 10px/1.3 Segoe UI,Malgun Gothic,sans-serif;letter-spacing:1.2px;text-shadow:0 2px 5px #000}',
+    '#pz-boss-readout .pz-boss-state{color:#ff9aab}',
+    '#pz-boss-phase-marker{position:absolute;top:-4px;height:24px;width:2px;background:#fff;box-shadow:0 0 7px #fff;z-index:4;pointer-events:none}',
+    '#pz-boss-phase-marker span{position:absolute;top:25px;left:50%;transform:translateX(-50%);font:800 8px Segoe UI,sans-serif;color:#dcecf4;white-space:nowrap;text-shadow:0 1px 4px #000}'
+  ].join('\n');
+  document.head.appendChild(hudStyle);
+
+  function ensureBossReadout(boss){
+    const panel=document.getElementById('boss');
+    const bar=document.getElementById('bb');
+    if(!panel||!bar)return;
+    let readout=document.getElementById('pz-boss-readout');
+    if(!readout){
+      readout=document.createElement('div');
+      readout.id='pz-boss-readout';
+      panel.insertBefore(readout,bar);
+    }
+    let markers=bar.querySelectorAll('#pz-boss-phase-marker');
+    markers.forEach(marker=>marker.remove());
+    const thresholds=(boss.phases||[]).map((ratio,index)=>({
+      ratio,label:'PHASE '+(index+2)
+    }));
+    thresholds.push({ratio:.2,label:'BERSERK'});
+    thresholds.forEach(item=>{
+      if(item.ratio<=0||item.ratio>=1)return;
+      const marker=document.createElement('div');
+      marker.id='pz-boss-phase-marker';
+      marker.style.left=((1-item.ratio)*100)+'%';
+      const label=document.createElement('span');
+      label.textContent=item.label;
+      marker.appendChild(label);bar.appendChild(marker);
+    });
+  }
+
+  function renderBossReadout(boss){
+    const readout=document.getElementById('pz-boss-readout');
+    if(!readout||!boss)return;
+    const hp=Math.max(0,Math.ceil(boss.hp));
+    const max=Math.max(1,Math.ceil(boss.max));
+    const percent=Math.max(0,Math.ceil(hp/max*100));
+    let state='PHASE '+(boss.phase+1);
+    if(boss.inv||boss.invT>0)state+=' · SHIELD';
+    if(boss.ber)state+=' · BERSERK';
+    readout.innerHTML='<span>HP '+hp.toLocaleString()+' / '+max.toLocaleString()+
+      ' · '+percent+'%</span><span class="pz-boss-state">'+state+'</span>';
+  }
+
   const originalStartBoss = startBoss;
   startBoss = function () {
     const result = originalStartBoss.apply(this, arguments);
     const boss = W && W.boss;
-    if (!boss || boss.__pzPhaseHook) return result;
+    if (!boss) return result;
+    ensureBossReadout(boss);
+    renderBossReadout(boss);
+    if (boss.__pzPhaseHook) return result;
 
     const originalPhase = boss.onPhase;
     boss.onPhase = function (currentBoss, phase) {
@@ -199,6 +252,7 @@
     const wasBerserk = !!(boss && boss.ber);
     const result = originalUpdateBoss.apply(this, arguments);
     if (boss && !wasBerserk && boss.ber) addBossPhaseVisual(boss, 'berserk');
+    if (boss && !boss.dead) renderBossReadout(boss);
     return result;
   };
 
