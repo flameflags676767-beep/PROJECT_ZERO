@@ -19,7 +19,7 @@
     if(!hud)return;
     const node=document.createElement('div');
     node.id='pz-damage-direction';
-    node.textContent='▼';
+    node.textContent='▲';
     node.style.cssText=[
       'position:absolute;left:50%;top:50%;width:34px;height:34px',
       'margin:-17px 0 0 -17px;display:flex;align-items:center;justify-content:center',
@@ -35,12 +35,13 @@
     if(!source||typeof source.x!=='number'||typeof source.z!=='number')return;
     const dx=source.x-PL.x,dz=source.z-PL.z;
     if(Math.hypot(dx,dz)<.01)return;
-    const relative=Math.atan2(dx,dz)-G.yaw;
+    // Zero degrees is straight ahead; positive angles point right.
+    const relative=Math.atan2(dx,-dz)+G.yaw;
     state.damageAngle=Math.atan2(Math.sin(relative),Math.cos(relative));
     state.damageUntil=performance.now()+720;
     ensureDamageIndicator();
     if(!state.damageNode)return;
-    state.damageNode.style.transform='rotate('+(-state.damageAngle)+'rad) translateY(-94px)';
+    state.damageNode.style.transform='rotate('+state.damageAngle+'rad) translateY(-94px)';
     state.damageNode.style.opacity='1';
   }
 
