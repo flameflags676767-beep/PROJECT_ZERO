@@ -193,8 +193,18 @@
     if(PM&&PM.slot){
       appliedSlot.z=-state.recoil*.42;
       appliedSlot.rx=-state.recoil*.34;
+      if(G.reloadT>0&&weapon&&weapon.gun){
+        const progress=cl(1-G.reloadT/Math.max(.01,weapon.rel),0,1);
+        const envelope=Math.sin(progress*Math.PI);
+        appliedSlot.y=envelope*.045;
+        appliedSlot.ry=envelope*.055;
+        appliedSlot.rz=Math.sin(progress*Math.PI*2)*.025;
+      }
       PM.slot.position.z+=appliedSlot.z;
+      PM.slot.position.y+=appliedSlot.y;
       PM.slot.rotation.x+=appliedSlot.rx;
+      PM.slot.rotation.y+=appliedSlot.ry;
+      PM.slot.rotation.z+=appliedSlot.rz;
     }
 
     detectSteps(before,PL.clone(),dt);
