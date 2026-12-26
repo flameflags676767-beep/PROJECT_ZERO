@@ -19,12 +19,66 @@ function installHitFeedback(e){
  };
  e.__pzMotionHook=true;
 }
+const eliteMutations=[
+ {name:'WARDEN',color:0x35dfff,hp:1.72,dmg:1.08,speed:.88},
+ {name:'STALKER',color:0xb56cff,hp:1.12,dmg:1.12,speed:1.32},
+ {name:'RAVAGER',color:0xff5538,hp:1.3,dmg:1.34,speed:1.12}
+];
+function addEliteMutation(e,options){
+ if(!e||!e.mesh||typeof P==='undefined'||typeof W==='undefined')return;
+ const floor=P.floor||1;
+ if(floor<5||(W.boss&&!W.boss.dead)||(options&&options.small))return;
+ const chance=clamp(.035+(floor-5)*.0028,.035,.077);
+ if(Math.random()>chance)return;
+ const v=eliteMutations[(Math.random()*eliteMutations.length)|0];
+ e.elite=true;e.eliteName=v.name;
+ e.max*=v.hp;e.hp=e.max;e.dmg*=v.dmg;e.spd*=v.speed;
+ const rig=new THREE.Group();rig.name='PZ_ELITE_MUTATION';
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(Math.max(.72,e.d.r*1.3),.045,6,28),
+  new THREE.MeshBasicMaterial({color:v.color,transparent:true,opacity:.58,depthWrite:false}));
+ ring.rotation.x=Math.PI/2;ring.position.y=.08;rig.add(ring);
+ const shards=[],geo=new THREE.IcosahedronGeometry(.13,0);
+ const shardMat=new THREE.MeshStandardMaterial({color:v.color,emissive:v.color,emissiveIntensity:.65,metalness:.45,roughness:.3});
+ for(let i=0;i<4;i++){
+  const shard=new THREE.Mesh(geo,shardMat);
+  shard.userData.phase=i*Math.PI*.5;
+  shard.userData.radius=Math.max(.55,e.d.r*.88);
+  shard.userData.height=Math.max(.85,e.d.h*.62);
+  rig.add(shard);shards.push(shard);
+ }
+ e.mesh.add(rig);
+ const canvas=document.createElement('canvas');canvas.width=256;canvas.height=64;
+ const ctx=canvas.getContext('2d');
+ if(ctx){
+  ctx.clearRect(0,0,256,64);ctx.fillStyle='rgba(2,8,14,.82)';ctx.fillRect(4,8,248,48);
+  ctx.strokeStyle='#'+v.color.toString(16).padStart(6,'0');ctx.lineWidth=3;ctx.strokeRect(5,9,246,46);
+  ctx.font='bold 29px Segoe UI, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillStyle='#ffffff';ctx.shadowColor='#'+v.color.toString(16).padStart(6,'0');ctx.shadowBlur=12;
+  ctx.fillText('ELITE / '+v.name,128,33);
+  const texture=new THREE.CanvasTexture(canvas);
+  const label=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthWrite:false}));
+  label.position.set(0,e.d.h+1.18,0);label.scale.set(2.15,.54,1);e.mesh.add(label);
+  e.__pzEliteVisual={root:rig,ring,shards,label,phase:Math.random()*6};
+ }else e.__pzEliteVisual={root:rig,ring,shards,phase:Math.random()*6};
+}
 if(typeof originalSpawn==='function'){
  window.spawnEnemy=function(){
-  const e=originalSpawn.apply(this,arguments);
-  installHitFeedback(e);
+  const args=arguments,e=originalSpawn.apply(this,args);
+  if(e){addEliteMutation(e,args[3]);installHitFeedback(e)}
   return e;
  };
+}
+function animateElite(e,dt,time){
+ const q=e&&e.__pzEliteVisual;if(!q)return;
+ q.root.rotation.y+=dt*.55;q.ring.rotation.z+=dt*.85;
+ q.shards.forEach((sh,i)=>{
+  const a=time*1.15+sh.userData.phase+q.phase;
+  sh.position.set(Math.cos(a)*sh.userData.radius,
+   sh.userData.height+Math.sin(a*1.7)*.16,
+   Math.sin(a)*sh.userData.radius);
+  sh.rotation.x+=dt*(1.4+i*.12);sh.rotation.y-=dt*(1.1+i*.09);
+ });
+ if(q.label)q.label.material.rotation=0;
 }
 function animateCreature(e,dt,time){
  if(!e||e.dead||!e.__pzReal||!e.__pzReal.root)return;
@@ -93,6 +147,7 @@ function animateCreature(e,dt,time){
   if(m.core.r1)m.core.r1.rotation.x+=dt*.55;
   if(m.core.r2)m.core.r2.rotation.y-=dt*.7;
  }
+ animateElite(e,dt,time);
 }
 const previousUpdate=window.update;
 if(typeof previousUpdate==='function'){
