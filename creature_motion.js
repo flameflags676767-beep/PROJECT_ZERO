@@ -9,11 +9,22 @@ function installHitFeedback(e){
  if(!e||e.__pzMotionHook||typeof e.hurtBy!=='function')return;
  const old=e.hurtBy;
  e.hurtBy=function(){
-  const hp=this.hp;
+  const before=this.hp;
+  if(this.eliteName==='WARDEN'&&Number.isFinite(arguments[0]))arguments[0]*=.84;
   const result=old.apply(this,arguments);
-  if(this.hp<hp&&!this.dead){
-   const s=this.__pzMotion||(this.__pzMotion={});
-   s.hit=.2;
+  if(this.hp<before&&!this.dead){
+   const state=this.__pzMotion||(this.__pzMotion={});
+   state.hit=.2;
+  }
+  if(this.elite&&this.dead&&!this.__pzEliteRewarded){
+   this.__pzEliteRewarded=true;
+   const floor=typeof P!=='undefined'?(P.floor||1):1;
+   const bonus=Math.max(20,Math.round((this.d&&this.d.cr||15)*(1+floor*.05)*2.25));
+   if(typeof P!=='undefined'){
+    P.en=Math.min(P.maxEn,P.en+18);
+    if(typeof spawnPick==='function')spawnPick('cr',this.pos.x+.85,this.pos.z,bonus);
+   }
+   if(typeof banner==='function')banner('ELITE ELIMINATED',this.eliteName+' · +'+bonus+' BONUS CREDITS · +18 ENERGY',2.2);
   }
   return result;
  };
@@ -67,6 +78,46 @@ if(typeof originalSpawn==='function'){
   if(e){addEliteMutation(e,args[3]);installHitFeedback(e)}
   return e;
  };
+}
+let eliteHud=null;
+function ensureEliteHud(){
+ if(eliteHud||typeof document==='undefined')return;
+ const style=document.createElement('style');
+ style.textContent=`
+ #pz-elite-hud{position:fixed;left:20px;top:92px;z-index:3;display:none;width:230px;
+ color:#e9faff;background:rgba(3,8,15,.82);border:1px solid rgba(90,220,255,.65);
+ padding:8px 10px;font:600 12px/1.35 'Segoe UI',sans-serif;letter-spacing:1px;
+ box-shadow:0 0 16px rgba(45,190,255,.12);pointer-events:none;text-shadow:0 0 5px rgba(70,210,255,.35)}
+ #pz-elite-hud .pz-elite-name{display:flex;justify-content:space-between;gap:8px;margin-bottom:5px}
+ #pz-elite-hud .pz-elite-track{height:6px;background:#17232d;border:1px solid #607080}
+ #pz-elite-hud .pz-elite-fill{height:100%;width:100%;background:#54dfff;transition:width .12s linear}
+ `;
+ document.head.appendChild(style);
+ eliteHud=document.createElement('div');eliteHud.id='pz-elite-hud';eliteHud.setAttribute('role','status');
+ eliteHud.innerHTML='<div class="pz-elite-name"><span class="pz-elite-title">ELITE SIGNATURE</span><span class="pz-elite-value"></span></div><div class="pz-elite-track"><div class="pz-elite-fill"></div></div>';
+ document.body.appendChild(eliteHud);
+}
+function updateEliteHud(){
+ if(typeof W==='undefined'||!W.enemies||!eliteHud){
+  if(eliteHud)eliteHud.style.display='none';
+  return;
+ }
+ let target=null,best=Infinity;
+ for(const e of W.enemies){
+  if(!e.elite||e.dead)continue;
+  const dx=e.pos.x-PL.x,dz=e.pos.z-PL.z,d=Math.hypot(dx,dz);
+  if((e.aggro||d<25)&&d<best){best=d;target=e}
+ }
+ if(!target){eliteHud.style.display='none';return}
+ const names={WARDEN:'WARDEN / ARMORED',STALKER:'STALKER / PURSUER',RAVAGER:'RAVAGER / HEAVY'};
+ const title=eliteHud.querySelector('.pz-elite-title');
+ const value=eliteHud.querySelector('.pz-elite-value');
+ const fill=eliteHud.querySelector('.pz-elite-fill');
+ title.textContent=names[target.eliteName]||'ELITE';
+ value.textContent=Math.max(0,Math.ceil(target.hp))+' HP';
+ fill.style.width=(Math.max(0,target.hp)/Math.max(1,target.max)*100)+'%';
+ fill.style.background=target.eliteName==='RAVAGER'?'#ff654b':target.eliteName==='STALKER'?'#b987ff':'#54dfff';
+ eliteHud.style.display='block';
 }
 function animateElite(e,dt,time){
  const q=e&&e.__pzEliteVisual;if(!q)return;
@@ -156,7 +207,8 @@ if(typeof previousUpdate==='function'){
   if(typeof G!=='undefined'&&G.state==='play'&&typeof W!=='undefined'&&W.enemies){
    const dt=cl(raw||0,0,.05),time=W.t||0;
    for(const e of W.enemies){installHitFeedback(e);animateCreature(e,dt,time)}
-  }
+   ensureEliteHud();updateEliteHud();
+  }else if(eliteHud){eliteHud.style.display='none'}
   return result;
  };
 }
