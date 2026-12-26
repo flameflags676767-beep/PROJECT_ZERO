@@ -103,12 +103,20 @@
 
   function setUsed(relay){
     relay.used=true;
+    const hpGain=Math.min(24,Math.max(0,P.maxHp-P.hp));
+    const energyGain=Math.min(35,Math.max(0,P.maxEn-P.en));
+    P.hp=Math.min(P.maxHp,P.hp+hpGain);
+    P.en=Math.min(P.maxEn,P.en+energyGain);
+    if(hpGain===0&&energyGain===0)P.credits+=35;
     relay.screen.material=usedScreen;
     relay.indicator.material.color.set(0x67747c);
     relay.light.color.set(0x64727b);
     relay.light.intensity=.16;
     relay.sideBars.forEach(bar=>bar.material=usedScreen);
-    banner('RELAY ACTIVATED','생명유지 장치와 보조 전력망이 안정화되었습니다',2.6);
+    const reward=hpGain||energyGain
+      ? 'HP +'+hpGain+' · EN +'+energyGain
+      : '보급 크레딧 +35';
+    banner('RELAY ACTIVATED',reward+' · 생명유지 장치 안정화',2.6);
     sfx('pick');
     burst(V(relay.x,1.05,relay.z),0x62e9d8,16,3,.09);
     relay.root.rotation.y+=Math.PI*.04;
@@ -125,8 +133,26 @@
     return previousInteract.apply(this,arguments);
   };
 
+  function disposeRelay(){
+    const relay=W&&W.pzRelay;
+    if(!relay||!relay.root)return;
+    relay.root.traverse(object=>{
+      if(object.geometry)object.geometry.dispose();
+      if(object.material){
+        const materials=Array.isArray(object.material)?object.material:[object.material];
+        materials.forEach(material=>{
+          if(material.map)material.map.dispose();
+          material.dispose();
+        });
+      }
+    });
+    if(relay.root.parent)relay.root.parent.remove(relay.root);
+    W.pzRelay=null;
+  }
+
   const previousBuild=buildFloor;
   buildFloor=function(){
+    disposeRelay();
     const result=previousBuild.apply(this,arguments);
     try{createRelay()}catch(error){console.warn('[PZ relay] Build:',error)}
     return result;
