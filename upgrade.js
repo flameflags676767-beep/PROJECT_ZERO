@@ -11,7 +11,9 @@
     ['leech', '생체 흡수', '처치할 때 체력 +5'],
     ['credit', '회수 프로토콜', '처치 크레딧 +25%'],
     ['energy', '과충전 코어', '최대 에너지 +20'],
-    ['heal', '응급 재생', '체력 60 즉시 회복']
+    ['heal', '응급 재생', '체력 60 즉시 회복'],
+    ['boss', '보스 분석기', '보스에게 주는 피해 +10%'],
+    ['regen', '나노 재생', '전투 중 매초 체력 +1']
   ];
 
   const level = key => (P.perks && P.perks[key]) || 0;
@@ -20,14 +22,38 @@
 
   const comboBox = document.createElement('div');
   comboBox.style.cssText =
-    'position:absolute;right:26px;top:240px;text-align:right;color:#fc0;' +
-    'font-weight:800;font-size:30px;text-shadow:0 0 10px #f60';
+    'position:absolute;right:26px;top:240px;width:190px;text-align:right;color:#fc0;' +
+    'font-weight:800;font-size:28px;text-shadow:0 0 10px #f60';
   document.getElementById('hud').appendChild(comboBox);
 
+  const comboTrack = document.createElement('div');
+  comboTrack.style.cssText = 'height:4px;margin-top:5px;background:#ffffff30;overflow:hidden';
+  const comboFill = document.createElement('div');
+  comboFill.style.cssText = 'height:100%;width:0;background:#fc0;transition:width .15s linear';
+  comboTrack.appendChild(comboFill);
+  comboBox.appendChild(comboTrack);
+
+  const perkBox = document.createElement('div');
+  perkBox.style.cssText =
+    'position:absolute;right:26px;top:325px;width:190px;padding:9px 11px;' +
+    'border:1px solid #00e8df88;background:#020a0dcc;color:#bceff0;' +
+    'font:11px/1.7 Segoe UI,Malgun Gothic,sans-serif;text-align:right;display:none';
+  document.getElementById('hud').appendChild(perkBox);
+
   function showCombo() {
-    comboBox.innerHTML = combo > 1
-      ? combo + ' COMBO<div style="font-size:14px">피해 +' +
-        Math.min(30, combo * 3) + '%</div>'
+    comboBox.firstChild && (comboBox.firstChild.textContent = combo > 1
+      ? combo + ' COMBO · 피해 +' + Math.min(30, combo * 3) + '%'
+      : '');
+  }
+
+  const comboLabel = document.createElement('div');
+  comboBox.insertBefore(comboLabel, comboTrack);
+  function renderPerks() {
+    const active = PERKS.filter(perk => perk[0] !== 'heal' && level(perk[0]) > 0);
+    perkBox.style.display = active.length && G.state === 'play' ? 'block' : 'none';
+    perkBox.innerHTML = active.length
+      ? '<b style="color:#00f0e0;letter-spacing:2px">ACTIVE PERKS</b><br>' +
+        active.map(perk => perk[1] + ' Lv.' + level(perk[0])).join('<br>')
       : '';
   }
 
@@ -36,7 +62,16 @@
       combo = 0;
       showCombo();
     }
+    const remaining = combo ? Math.max(0, comboExpiresAt - P.time) : 0;
+    comboFill.style.width = (remaining / 4 * 100) + '%';
+    renderPerks();
   }, 200);
+
+  setInterval(() => {
+    if (G.state === 'play' && level('regen') > 0 && P.hp < P.maxHp) {
+      P.hp = Math.min(P.maxHp, P.hp + level('regen'));
+    }
+  }, 1000);
 
   function showDamageNumber(position, damage, critical) {
     if (!position || !camera) return;
@@ -66,8 +101,9 @@
   // Damage dealt: perk bonus and current combo bonus.
   const originalApplyHit = applyHit;
   applyHit = function (result, damage) {
+    const bossBonus = result && result.obj && result.obj.id ? 0.10 * level('boss') : 0;
     const multiplier =
-      (1 + 0.12 * level('dmg')) +
+      (1 + 0.12 * level('dmg') + bossBonus) +
       Math.min(0.30, combo * 0.03);
 
     if (result && result.obj && result.p) {
@@ -92,6 +128,20 @@
       showCombo();
     }
     return result;
+  };
+
+  // Boss defeats also extend combos and trigger the same kill rewards.
+  const originalKillBoss = killBoss;
+  killBoss = function (boss) {
+    const creditsBefore = P.credits;
+    originalKillBoss(boss);
+    combo++;
+    comboExpiresAt = P.time + 4;
+    showCombo();
+    const earned = P.credits - creditsBefore;
+    P.credits += Math.round(earned * (0.25 * level('credit') + Math.min(0.5, combo * 0.05)));
+    if (level('leech')) P.hp = Math.min(P.maxHp, P.hp + 5 * level('leech'));
+    save();
   };
 
   // Kills build a combo, grant perk bonuses and restore health when applicable.
@@ -128,6 +178,7 @@
     }
 
     save();
+    renderPerks();
     closePanel();
   };
 
