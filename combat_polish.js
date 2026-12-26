@@ -18,7 +18,7 @@ const addSphere=(p,m,s,pos)=>{
 /* Individual creature rigs: silhouettes and timing are cosmetic only. */
 const rigs=new WeakMap();
 function attachRig(e){
- if(!e||!e.mesh||rigs.has(e))return;
+ if(!e||!e.mesh||rigs.has(e)||e.__pzReal)return;
  const root=new THREE.Group();root.name='PZ_CREATURE_POSE_RIG';
  const skin=mat(e.d.col||0x718b72,.3,.62,.12),armor=mat(0x222d36,.82,.28,.28);
  const arms=[];
