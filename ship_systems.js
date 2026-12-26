@@ -67,13 +67,11 @@
     const screen=new THREE.Mesh(new THREE.PlaneGeometry(.82,.56),activeScreen);
     screen.position.set(0,1.05,.423);root.add(screen);
 
-    const label=new THREE.Mesh(
-      new THREE.PlaneGeometry(1.38,.53),
-      new THREE.MeshBasicMaterial({
-        map:makeLabelTexture('EMERGENCY RELAY','LIFE SUPPORT / POWER GRID'),
-        transparent:false
-      })
-    );
+    const labelMaterial=new THREE.MeshBasicMaterial({
+      map:makeLabelTexture('EMERGENCY RELAY','LIFE SUPPORT / POWER GRID'),
+      transparent:false
+    });
+    const label=new THREE.Mesh(new THREE.PlaneGeometry(1.38,.53),labelMaterial);
     label.position.set(0,1.88,0);label.rotation.x=-.23;root.add(label);
 
     const ring=new THREE.Mesh(
@@ -96,8 +94,8 @@
       bar.position.set(-.3+i*.3,.62,.395);root.add(bar);sideBars.push(bar);
     }
     W.pzRelay={
-      root,screen,ring,indicator,light,sideBars,
-      x:position.x,z:position.z,used:false,phase:R(0,6.28),texture:label.material.map
+      root,screen,ring,indicator,light,sideBars,labelMaterial,
+      x:position.x,z:position.z,used:false,phase:R(0,6.28),texture:labelMaterial.map
     };
   }
 
@@ -138,14 +136,12 @@
     if(!relay||!relay.root)return;
     relay.root.traverse(object=>{
       if(object.geometry)object.geometry.dispose();
-      if(object.material){
-        const materials=Array.isArray(object.material)?object.material:[object.material];
-        materials.forEach(material=>{
-          if(material.map)material.map.dispose();
-          material.dispose();
-        });
-      }
     });
+    // The other materials are intentionally shared across floors.
+    if(relay.labelMaterial){
+      if(relay.labelMaterial.map)relay.labelMaterial.map.dispose();
+      relay.labelMaterial.dispose();
+    }
     if(relay.root.parent)relay.root.parent.remove(relay.root);
     W.pzRelay=null;
   }
