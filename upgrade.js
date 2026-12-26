@@ -133,8 +133,7 @@
 
   function offerPerk(floorNumber) {
     P.perkSeen = P.perkSeen || [];
-    if (G.state !== 'play' || !P.kills ||
-        P.perkSeen.includes(floorNumber)) return;
+    if (G.state !== 'play' || P.perkSeen.includes(floorNumber)) return;
 
     P.perkSeen.push(floorNumber);
     const choices = PERKS.slice()
