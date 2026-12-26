@@ -221,6 +221,10 @@
     let state='PHASE '+(boss.phase+1);
     if(boss.inv||boss.invT>0)state+=' · SHIELD';
     if(boss.ber)state+=' · BERSERK';
+    const value='HP '+hp.toLocaleString()+' / '+max.toLocaleString()+
+      ' · '+percent+'%|'+state;
+    if(readout.dataset.value===value)return;
+    readout.dataset.value=value;
     readout.innerHTML='<span>HP '+hp.toLocaleString()+' / '+max.toLocaleString()+
       ' · '+percent+'%</span><span class="pz-boss-state">'+state+'</span>';
   }
